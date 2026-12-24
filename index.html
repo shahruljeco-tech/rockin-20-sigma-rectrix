@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ROCKIN' 20: SIGMA RECTRIX - Photo Booth System</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Rye&family=Teko:wght@500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Teko:wght@500;700&display=swap');
 
         :root {
             --bg-color: #1a1a1a;
@@ -36,12 +36,10 @@
             overflow-x: hidden;
         }
 
-        /* Poster Header */
         header {
             background: var(--paper-color);
             color: var(--rock-black);
             padding: 12px 20px;
-            text-align: center;
             border-bottom: 6px double var(--rock-black);
             box-shadow: 0 4px 20px rgba(0,0,0,0.6);
             position: relative;
@@ -49,16 +47,18 @@
         }
 
         .header-content {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .header-title h1 {
             font-family: 'Teko', sans-serif;
-            font-size: 2.4rem;
+            font-size: 2.3rem;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 2px;
@@ -66,7 +66,7 @@
         }
 
         .header-title p {
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             letter-spacing: 1px;
             font-weight: bold;
         }
@@ -77,15 +77,14 @@
             font-weight: bold;
             background: var(--rock-black);
             color: var(--paper-color);
-            padding: 4px 10px;
+            padding: 6px 12px;
             border-radius: 3px;
         }
 
-        /* Main Workspace */
         main {
             flex: 1;
             display: grid;
-            grid-template-columns: 1fr 340px;
+            grid-template-columns: 1fr 360px;
             gap: 20px;
             max-width: 1440px;
             width: 100%;
@@ -93,7 +92,12 @@
             padding: 20px;
         }
 
-        /* Booth Viewer */
+        @media (max-width: 980px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .booth-container {
             background: #0f0f0f;
             border: 4px solid #333;
@@ -107,12 +111,11 @@
             box-shadow: inset 0 0 50px rgba(0,0,0,0.9);
         }
 
-        /* Preview Canvas Box */
         .preview-box {
             position: relative;
             width: 100%;
             max-width: 900px;
-            aspect-ratio: 3/2;
+            aspect-ratio: 3 / 2;
             background: #222;
             border: 3px solid #444;
             border-radius: 8px;
@@ -121,43 +124,38 @@
         }
 
         .preview-box.a4-mode {
-            aspect-ratio: 1/1.414;
-            max-width: 580px;
+            aspect-ratio: 210 / 297;
+            max-width: 520px;
         }
 
-        video, .captured-photo {
+        /* Live video sits ONLY inside the LCD slot */
+        .photo-slot {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            z-index: 1;
-            transform: scaleX(-1); /* mirror */
-        }
-
-        /* 4R specific camera framing positioning */
-        .photo-slot-4r {
-            position: absolute;
-            left: 11.2%;   /* matches LCD screen left */
-            top: 33.5%;    /* matches LCD screen top */
-            width: 44.5%;  /* matches LCD screen width */
-            height: 47.8%; /* matches LCD screen height */
+            left: 11%;
+            top: 33.2%;
+            width: 44.9%;
+            height: 48.2%;
             z-index: 2;
             overflow: hidden;
             background: #111;
         }
 
-        .photo-slot-4r video, .photo-slot-4r img {
+        .photo-slot video {
             width: 100%;
             height: 100%;
             object-fit: cover;
+            display: block;
+            transform: scaleX(-1);
         }
 
+        .photo-slot video.no-mirror {
+            transform: none;
+        }
+
+        /* Template PNG sits on top of live video */
         .template-overlay {
             position: absolute;
-            top: 0;
-            left: 0;
+            inset: 0;
             width: 100%;
             height: 100%;
             object-fit: fill;
@@ -165,10 +163,36 @@
             pointer-events: none;
         }
 
-        /* Controls */
+        /* Finished captured composite sits OUTSIDE .photo-slot at full size, unmirrored */
+        #photoCapture {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            z-index: 5;
+            background: #111;
+            display: none;
+            transform: none;
+        }
+
+        .slot-guide {
+            position: absolute;
+            inset: 0;
+            border: 2px dashed var(--rock-yellow);
+            pointer-events: none;
+            display: none;
+            z-index: 4;
+        }
+
+        .slot-guide.visible {
+            display: block;
+        }
+
         .booth-controls {
             display: flex;
-            gap: 15px;
+            flex-wrap: wrap;
+            gap: 12px;
             margin-top: 15px;
             width: 100%;
             max-width: 900px;
@@ -177,8 +201,8 @@
 
         .btn {
             font-family: 'Teko', sans-serif;
-            font-size: 1.5rem;
-            padding: 10px 24px;
+            font-size: 1.4rem;
+            padding: 8px 20px;
             border: 3px solid var(--rock-black);
             border-radius: 6px;
             cursor: pointer;
@@ -186,8 +210,13 @@
             font-weight: bold;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            transition: all 0.2s;
+            gap: 6px;
+            transition: transform 0.15s, background 0.15s;
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         .btn-rock {
@@ -195,18 +224,17 @@
             color: var(--rock-black);
         }
 
-        .btn-rock:hover {
+        .btn-rock:hover:not(:disabled) {
             background: #ffd700;
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(241, 196, 15, 0.4);
         }
 
         .btn-print {
             background: var(--rock-red);
-            color: white;
+            color: #fff;
         }
 
-        .btn-print:hover {
+        .btn-print:hover:not(:disabled) {
             background: #e74c3c;
             transform: translateY(-2px);
         }
@@ -217,7 +245,28 @@
             border-color: #555;
         }
 
-        /* Sidebar Settings */
+        .btn-secondary:hover:not(:disabled) {
+            background: #444;
+        }
+
+        .btn-danger {
+            background: #7f1d1d;
+            color: #fff;
+            border-color: #ef4444;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #b91c1c;
+        }
+
+        .status-banner {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #f1c40f;
+            min-height: 1.2em;
+            text-align: center;
+        }
+
         .sidebar {
             background: var(--paper-color);
             color: var(--rock-black);
@@ -226,34 +275,38 @@
             padding: 15px;
             display: flex;
             flex-direction: column;
-            gap: 15px;
-            box-shadow: 5px 5px 0px rgba(0,0,0,0.5);
+            gap: 14px;
+            box-shadow: 5px 5px 0 rgba(0,0,0,0.5);
         }
 
         .sidebar h2 {
             font-family: 'Teko', sans-serif;
-            font-size: 1.8rem;
+            font-size: 1.65rem;
             border-bottom: 3px solid var(--rock-black);
-            padding-bottom: 5px;
-            margin-bottom: 5px;
+            padding-bottom: 4px;
+            margin-bottom: 4px;
             text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
         .template-selector {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .tab-btn {
             background: #fff;
             border: 2px solid var(--rock-black);
-            padding: 10px;
+            padding: 9px 10px;
             border-radius: 4px;
             cursor: pointer;
             font-weight: bold;
+            font-size: 0.85rem;
             text-align: center;
-            transition: background 0.2s;
+            transition: background 0.15s;
         }
 
         .tab-btn.active {
@@ -261,21 +314,73 @@
             color: var(--paper-color);
         }
 
-        /* Countdown Overlay */
+        .control-group {
+            border-top: 2px solid var(--rock-black);
+            padding-top: 10px;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-group label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-weight: bold;
+        }
+
+        .slider-row {
+            display: grid;
+            grid-template-columns: 70px 1fr 44px;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+        }
+
+        .slider-row input[type="range"] {
+            width: 100%;
+            accent-color: var(--rock-red);
+        }
+
+        .small-btn {
+            font-family: 'Special Elite', monospace;
+            font-size: 0.72rem;
+            padding: 4px 8px;
+            border: 2px solid var(--rock-black);
+            background: #fff;
+            color: var(--rock-black);
+            cursor: pointer;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .small-btn:hover {
+            background: var(--rock-yellow);
+        }
+
+        .small-btn.danger {
+            background: var(--rock-red);
+            color: #fff;
+            border-color: var(--rock-black);
+        }
+
+        .small-btn.danger:hover {
+            background: #e74c3c;
+        }
+
         .countdown-overlay {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.6);
+            inset: 0;
+            background: rgba(0,0,0,0.55);
             z-index: 10;
             display: flex;
             align-items: center;
             justify-content: center;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.3s;
+            transition: opacity 0.2s;
         }
 
         .countdown-overlay.active {
@@ -287,16 +392,11 @@
             font-size: 8rem;
             color: var(--rock-yellow);
             text-shadow: 0 0 30px rgba(0,0,0,1), 0 0 10px var(--rock-red);
-            animation: pulse 1s infinite alternate;
         }
 
-        /* Flash Effect */
         .flash-effect {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             background: #fff;
             opacity: 0;
             z-index: 20;
@@ -304,12 +404,17 @@
         }
 
         .flash-effect.trigger {
-            animation: flashAnim 0.6s ease-out;
+            animation: flashAnim 0.5s ease-out;
         }
 
-        /* Gallery */
+        @keyframes flashAnim {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
         .gallery-box {
-            margin-top: 10px;
+            border-top: 2px solid var(--rock-black);
+            padding-top: 10px;
             flex: 1;
             display: flex;
             flex-direction: column;
@@ -319,7 +424,7 @@
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 8px;
-            max-height: 250px;
+            max-height: 260px;
             overflow-y: auto;
             border: 2px dashed #888;
             padding: 8px;
@@ -327,43 +432,89 @@
             border-radius: 4px;
         }
 
+        .gallery-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: #666;
+            font-size: 0.8rem;
+            padding: 20px 6px;
+        }
+
+        .gallery-item {
+            position: relative;
+            border: 2px solid var(--rock-black);
+            border-radius: 3px;
+            overflow: hidden;
+            background: #111;
+            cursor: pointer;
+        }
+
+        .gallery-item.selected {
+            border-color: var(--rock-red);
+            box-shadow: 0 0 0 2px var(--rock-yellow);
+        }
+
         .gallery-thumb {
             width: 100%;
-            aspect-ratio: 3/2;
+            aspect-ratio: 3 / 2;
             object-fit: cover;
-            border: 2px solid var(--rock-black);
+            display: block;
+        }
+
+        .gallery-thumb.a4-thumb {
+            aspect-ratio: 210 / 297;
+        }
+
+        .gallery-del-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: var(--rock-red);
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            line-height: 1;
             cursor: pointer;
-            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
         }
 
-        @keyframes flashAnim {
-            0% { opacity: 1; }
-            100% { opacity: 0; }
+        .gallery-del-btn:hover {
+            background: #ff2222;
+            transform: scale(1.1);
         }
 
-        @keyframes pulse {
-            from { transform: scale(0.9); }
-            to { transform: scale(1.1); }
+        #printCanvas {
+            display: none;
         }
 
-        /* Print Specific CSS */
         @media print {
-            body * {
-                visibility: hidden;
+            header, main, .no-print {
+                display: none !important;
+            }
+            body {
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                min-height: 0 !important;
             }
             #printCanvas {
-                visibility: visible;
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 100vw !important;
-                height: 100vh !important;
+                display: block !important;
                 object-fit: contain;
+                page-break-after: avoid;
             }
-            @page {
-                size: 6in 4in landscape; /* 4R Print Size */
-                margin: 0;
-            }
+        }
+    </style>
+    <style id="dynamicPrintStyle">
+        @media print {
+            @page { size: 6in 4in landscape; margin: 0; }
+            #printCanvas { width: 6in !important; height: 4in !important; }
         }
     </style>
 </head>
@@ -375,104 +526,377 @@
                 <h1>★ ROCKIN' 20: SIGMA RECTRIX ★</h1>
                 <p>20TH ANNIVERSARY CELEBRATION — 30TH DEC 2026</p>
             </div>
-            <div class="badge-container">
-                DASH BOX HOTEL CYBERJAYA
-            </div>
+            <div class="badge-container">DASH BOX HOTEL CYBERJAYA</div>
         </div>
     </header>
 
     <main>
-        <!-- Photo Booth Viewfinder -->
         <div class="booth-container">
-            <div class="preview-box" id="boothView">
-                <!-- 4R Camera Template Setup -->
-                <div class="photo-slot-4r" id="photoSlot">
-                    <video id="videoFeed" autoplay playsinline></video>
-                    <img id="photoCapture" class="captured-photo" style="display:none;" />
+            <div class="preview-box" id="previewBox">
+                <div class="photo-slot" id="photoSlot">
+                    <video id="videoFeed" autoplay playsinline muted></video>
+                    <div class="slot-guide" id="slotGuide"></div>
                 </div>
-                
-                <!-- Overlay transparent template -->
-                <img src="4R_Template_Rockin_Camera.png" class="template-overlay" id="templateOverlay" alt="4R Rockin Camera Template">
 
-                <!-- Countdown -->
+                <img src="4R_Template_Rockin_Camera.png" class="template-overlay" id="templateOverlay" alt="Photo Booth Template">
+                <img id="photoCapture" alt="Captured Photo">
+
                 <div class="countdown-overlay" id="countdownOverlay">
                     <div class="countdown-text" id="countdownNum">3</div>
                 </div>
 
-                <!-- Flash -->
                 <div class="flash-effect" id="flash"></div>
             </div>
 
-            <!-- Controls -->
             <div class="booth-controls">
                 <button class="btn btn-rock" id="captureBtn">📸 Take Photo</button>
-                <button class="btn btn-print" id="printBtn" disabled>🖨️ Print 4R</button>
                 <button class="btn btn-secondary" id="retakeBtn" style="display:none;">🔄 Retake</button>
+                <button class="btn btn-print" id="printBtn" disabled>🖨️ Print 4R</button>
+                <button class="btn btn-secondary" id="downloadBtn" style="display:none;">⬇ Save JPG</button>
+                <button class="btn btn-danger" id="deleteCurrentBtn" style="display:none;">🗑 Delete</button>
             </div>
+
+            <div class="status-banner" id="statusBanner"></div>
         </div>
 
-        <!-- Sidebar / Configuration -->
         <div class="sidebar">
             <h2>Booth Setup</h2>
-            
+
             <div class="template-selector">
-                <label style="font-weight: bold; font-size: 0.9rem;">SELECT TEMPLATE:</label>
-                <div class="tab-btn active" id="btn4R">📸 4R Landscape (Camera Mockup)</div>
-                <div class="tab-btn" id="btnA4">📄 A4 Poster Layout (Multi-Photo)</div>
+                <button type="button" class="tab-btn active" id="btn4R">📸 4R Landscape (Camera Mockup)</button>
+                <button type="button" class="tab-btn" id="btnA4">📄 A4 Poster Layout (Portrait)</button>
             </div>
 
-            <div style="border-top: 2px solid #000; padding-top: 10px; font-size: 0.85rem;">
-                <p><strong>Camera Source:</strong> Auto USB / iPad Pro Camera</p>
-                <p><strong>Paper Format:</strong> 4R Borderless (4" × 6")</p>
+            <div class="control-group">
+                <label>
+                    <span>Load Custom PNG Frame</span>
+                    <input type="file" id="templateUpload" accept="image/png" style="max-width:160px; font-size:0.7rem;">
+                </label>
+                <label>
+                    <span>Mirror Camera Preview</span>
+                    <input type="checkbox" id="mirrorToggle" checked>
+                </label>
+                <label>
+                    <span>Show Alignment Guide</span>
+                    <input type="checkbox" id="guideToggle">
+                </label>
             </div>
+
+            <details class="control-group" open>
+                <summary style="cursor:pointer; font-weight:bold; margin-bottom:6px;">
+                    Align Photo Window (Auto-Saved)
+                </summary>
+                <div class="slider-row">
+                    <span>Left %</span>
+                    <input type="range" id="slotX" min="0" max="90" step="0.1">
+                    <span id="slotXVal"></span>
+                </div>
+                <div class="slider-row">
+                    <span>Top %</span>
+                    <input type="range" id="slotY" min="0" max="90" step="0.1">
+                    <span id="slotYVal"></span>
+                </div>
+                <div class="slider-row">
+                    <span>Width %</span>
+                    <input type="range" id="slotW" min="10" max="100" step="0.1">
+                    <span id="slotWVal"></span>
+                </div>
+                <div class="slider-row">
+                    <span>Height %</span>
+                    <input type="range" id="slotH" min="10" max="100" step="0.1">
+                    <span id="slotHVal"></span>
+                </div>
+                <button type="button" class="small-btn" id="resetSlotBtn" style="margin-top:4px; align-self:flex-start;">
+                    Reset Default Cutout
+                </button>
+            </details>
 
             <div class="gallery-box">
-                <h2 style="font-size: 1.4rem;">Event Gallery</h2>
+                <h2>
+                    <span id="galleryTitle">Event Gallery (0)</span>
+                    <button type="button" class="small-btn danger" id="clearGalleryBtn" style="display:none;">Clear All</button>
+                </h2>
                 <div class="gallery-grid" id="galleryGrid">
-                    <!-- Captured shots populate here -->
+                    <div class="gallery-empty">No photos yet.</div>
                 </div>
             </div>
         </div>
     </main>
 
-    <!-- Hidden canvas for 300 DPI compositing -->
-    <canvas id="compositeCanvas" width="1800" height="1200" style="display:none;"></canvas>
-    <!-- Printable output element -->
-    <img id="printCanvas" style="display:none;" />
+    <canvas id="compositeCanvas" style="display:none;"></canvas>
+    <img id="printCanvas" alt="Print Output">
 
     <script>
+        const DEFAULT_SLOTS = {
+            '4r': { x: 11.0, y: 33.2, w: 44.9, h: 48.2 },
+            'a4': { x: 8.0,  y: 20.0, w: 84.0, h: 52.0 }
+        };
+
+        const CANVAS_SIZES = {
+            '4r': { width: 1800, height: 1200 },
+            'a4': { width: 2480, height: 3508 }
+        };
+
+        const DEFAULT_TEMPLATES = {
+            '4r': '4R_Template_Rockin_Camera.png',
+            'a4': ''
+        };
+
+        const STORAGE_KEY = 'rockin20_slots_v1';
+
         const video = document.getElementById('videoFeed');
+        const previewBox = document.getElementById('previewBox');
+        const photoSlot = document.getElementById('photoSlot');
+        const slotGuide = document.getElementById('slotGuide');
+        const templateOverlay = document.getElementById('templateOverlay');
         const photoCapture = document.getElementById('photoCapture');
         const captureBtn = document.getElementById('captureBtn');
-        const printBtn = document.getElementById('printBtn');
         const retakeBtn = document.getElementById('retakeBtn');
+        const printBtn = document.getElementById('printBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const deleteCurrentBtn = document.getElementById('deleteCurrentBtn');
         const countdownOverlay = document.getElementById('countdownOverlay');
         const countdownNum = document.getElementById('countdownNum');
         const flash = document.getElementById('flash');
         const compositeCanvas = document.getElementById('compositeCanvas');
         const printCanvas = document.getElementById('printCanvas');
         const galleryGrid = document.getElementById('galleryGrid');
-        const templateOverlay = document.getElementById('templateOverlay');
+        const galleryTitle = document.getElementById('galleryTitle');
+        const clearGalleryBtn = document.getElementById('clearGalleryBtn');
+        const statusBanner = document.getElementById('statusBanner');
+        const btn4R = document.getElementById('btn4R');
+        const btnA4 = document.getElementById('btnA4');
+        const templateUpload = document.getElementById('templateUpload');
+        const mirrorToggle = document.getElementById('mirrorToggle');
+        const guideToggle = document.getElementById('guideToggle');
+        const resetSlotBtn = document.getElementById('resetSlotBtn');
+        const dynamicPrintStyle = document.getElementById('dynamicPrintStyle');
 
-        let cameraStream = null;
-        let lastCapturedBlob = null;
+        const slotInputs = {
+            x: document.getElementById('slotX'),
+            y: document.getElementById('slotY'),
+            w: document.getElementById('slotW'),
+            h: document.getElementById('slotH')
+        };
+        const slotVals = {
+            x: document.getElementById('slotXVal'),
+            y: document.getElementById('slotYVal'),
+            w: document.getElementById('slotWVal'),
+            h: document.getElementById('slotHVal')
+        };
 
-        // Initialize Live Camera
-        async function initCamera() {
+        let currentMode = '4r';
+        let customTemplateUrls = { '4r': null, 'a4': null };
+        let slots = loadSlots();
+        let galleryItems = [];
+        let selectedPhotoId = null;
+
+        function loadSlots() {
             try {
-                cameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' },
-                    audio: false
-                });
-                video.srcObject = cameraStream;
-            } catch (err) {
-                console.error("Camera access failed: ", err);
-                alert("Please connect a camera or grant permission to test live photobooth features.");
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                return {
+                    '4r': { ...DEFAULT_SLOTS['4r'], ...(saved['4r'] || {}) },
+                    'a4': { ...DEFAULT_SLOTS['a4'], ...(saved['a4'] || {}) }
+                };
+            } catch {
+                return {
+                    '4r': { ...DEFAULT_SLOTS['4r'] },
+                    'a4': { ...DEFAULT_SLOTS['a4'] }
+                };
             }
         }
 
-        // Countdown & Take Shot
+        function saveSlots() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
+            } catch {}
+        }
+
+        function setStatus(msg) {
+            statusBanner.textContent = msg;
+        }
+
+        function updatePrintStyle(mode) {
+            if (mode === 'a4') {
+                dynamicPrintStyle.textContent = '@media print { @page { size: A4 portrait; margin: 0; } #printCanvas { width: 210mm !important; height: 297mm !important; } }';
+                printBtn.textContent = '🖨️ Print A4';
+            } else {
+                dynamicPrintStyle.textContent = '@media print { @page { size: 6in 4in landscape; margin: 0; } #printCanvas { width: 6in !important; height: 4in !important; } }';
+                printBtn.textContent = '🖨️ Print 4R';
+            }
+        }
+
+        function applySlotStyles() {
+            const s = slots[currentMode];
+            photoSlot.style.left = s.x + '%';
+            photoSlot.style.top = s.y + '%';
+            photoSlot.style.width = s.w + '%';
+            photoSlot.style.height = s.h + '%';
+
+            ['x', 'y', 'w', 'h'].forEach(k => {
+                slotInputs[k].value = s[k];
+                slotVals[k].textContent = Number(s[k]).toFixed(1) + '%';
+            });
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            btn4R.classList.toggle('active', mode === '4r');
+            btnA4.classList.toggle('active', mode === 'a4');
+            previewBox.classList.toggle('a4-mode', mode === 'a4');
+            updatePrintStyle(mode);
+            applySlotStyles();
+
+            const src = customTemplateUrls[mode] || DEFAULT_TEMPLATES[mode];
+            if (src) {
+                templateOverlay.src = src;
+                templateOverlay.style.display = 'block';
+                setStatus('');
+            } else {
+                templateOverlay.removeAttribute('src');
+                templateOverlay.style.display = 'none';
+                setStatus('Upload an A4 transparent PNG frame in "Load Custom PNG Frame".');
+            }
+            showLiveView();
+        }
+
+        function showLiveView() {
+            selectedPhotoId = null;
+            photoCapture.style.display = 'none';
+            photoCapture.removeAttribute('src');
+            photoSlot.style.display = 'block';
+            const src = customTemplateUrls[currentMode] || DEFAULT_TEMPLATES[currentMode];
+            templateOverlay.style.display = src ? 'block' : 'none';
+
+            captureBtn.style.display = 'inline-flex';
+            captureBtn.disabled = false;
+            retakeBtn.style.display = 'none';
+            downloadBtn.style.display = 'none';
+            deleteCurrentBtn.style.display = 'none';
+            printBtn.disabled = true;
+            updatePrintStyle(currentMode);
+            renderGallery();
+        }
+
+        function showCapturedView(item) {
+            selectedPhotoId = item.id;
+            previewBox.classList.toggle('a4-mode', item.mode === 'a4');
+            updatePrintStyle(item.mode);
+
+            photoCapture.src = item.dataUrl;
+            photoCapture.style.display = 'block';
+            photoSlot.style.display = 'none';
+            templateOverlay.style.display = 'none';
+
+            captureBtn.style.display = 'none';
+            retakeBtn.style.display = 'inline-flex';
+            downloadBtn.style.display = 'inline-flex';
+            deleteCurrentBtn.style.display = 'inline-flex';
+            printBtn.disabled = false;
+            renderGallery();
+        }
+
+        function renderGallery() {
+            galleryTitle.textContent = `Event Gallery (${galleryItems.length})`;
+            clearGalleryBtn.style.display = galleryItems.length > 0 ? 'inline-block' : 'none';
+            galleryGrid.innerHTML = '';
+
+            if (galleryItems.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'gallery-empty';
+                empty.textContent = 'No photos yet.';
+                galleryGrid.appendChild(empty);
+                return;
+            }
+
+            galleryItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'gallery-item' + (item.id === selectedPhotoId ? ' selected' : '');
+
+                const img = document.createElement('img');
+                img.src = item.dataUrl;
+                img.className = 'gallery-thumb' + (item.mode === 'a4' ? ' a4-thumb' : '');
+                img.alt = 'Saved event photo';
+                img.addEventListener('click', () => showCapturedView(item));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'gallery-del-btn';
+                delBtn.title = 'Delete photo';
+                delBtn.textContent = '×';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deletePhoto(item.id);
+                });
+
+                card.appendChild(img);
+                card.appendChild(delBtn);
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        function deletePhoto(id) {
+            if (!confirm('Delete this photo from Event Gallery?')) return;
+            galleryItems = galleryItems.filter(item => item.id !== id);
+            if (selectedPhotoId === id) {
+                previewBox.classList.toggle('a4-mode', currentMode === 'a4');
+                showLiveView();
+            } else {
+                renderGallery();
+            }
+        }
+
+        clearGalleryBtn.addEventListener('click', () => {
+            if (galleryItems.length === 0) return;
+            if (!confirm(`Delete all ${galleryItems.length} photos from Event Gallery?`)) return;
+            galleryItems = [];
+            showLiveView();
+        });
+
+        deleteCurrentBtn.addEventListener('click', () => {
+            if (selectedPhotoId !== null) {
+                deletePhoto(selectedPhotoId);
+            }
+        });
+
+        async function initCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                setStatus('Camera requires HTTPS or localhost (use GitHub Pages or Live Server).');
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' },
+                    audio: false
+                });
+                video.srcObject = stream;
+                setStatus('');
+            } catch (err) {
+                console.error('Camera access failed:', err);
+                setStatus(`Camera error: ${err.name}. Check browser camera permission.`);
+            }
+        }
+
+        templateOverlay.addEventListener('error', () => {
+            if (templateOverlay.getAttribute('src')) {
+                setStatus('Template PNG not found. Make sure filename matches exactly (4R_Template_Rockin_Camera.png) or upload one.');
+            }
+        });
+
+        templateOverlay.addEventListener('load', () => {
+            if (templateOverlay.naturalWidth > 0 && currentMode === '4r') {
+                const ratio = templateOverlay.naturalWidth / templateOverlay.naturalHeight;
+                if (Math.abs(ratio - 1.5) > 0.08) {
+                    setStatus(`Note: Template is ${templateOverlay.naturalWidth}×${templateOverlay.naturalHeight} (not 3:2 4R). Use Align sliders to fine-tune.`);
+                }
+            }
+        });
+
         captureBtn.addEventListener('click', () => {
+            if (!video.videoWidth || !video.videoHeight) {
+                setStatus('Camera feed is not ready yet.');
+                return;
+            }
             captureBtn.disabled = true;
             countdownOverlay.classList.add('active');
             let count = 3;
@@ -491,77 +915,143 @@
         });
 
         function triggerShutter() {
-            // Flash animation
             flash.classList.add('trigger');
-            setTimeout(() => flash.classList.remove('trigger'), 600);
+            setTimeout(() => flash.classList.remove('trigger'), 500);
 
-            // Composite photo onto canvas
+            const size = CANVAS_SIZES[currentMode];
+            const cw = size.width;
+            const ch = size.height;
+            compositeCanvas.width = cw;
+            compositeCanvas.height = ch;
             const ctx = compositeCanvas.getContext('2d');
-            const templateImg = new Image();
-            templateImg.src = templateOverlay.src;
 
-            templateImg.onload = () => {
-                // Clear canvas
-                ctx.clearRect(0, 0, 1800, 1200);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, cw, ch);
 
-                // Draw captured photo into the LCD bounds (from template coordinates)
-                // LCD cutout on 1800x1200 4R: X=201, Y=402, W=801, H=574
-                ctx.save();
-                ctx.scale(-1, 1); // unmirror captured image
-                ctx.translate(-1800, 0);
-                
-                // Draw inside LCD window
-                ctx.drawImage(video, 201, 402, 801, 574);
-                ctx.restore();
+            const s = slots[currentMode];
+            const slotX = (s.x / 100) * cw;
+            const slotY = (s.y / 100) * ch;
+            const slotW = (s.w / 100) * cw;
+            const slotH = (s.h / 100) * ch;
 
-                // Draw overlay template on top
-                ctx.drawImage(templateImg, 0, 0, 1800, 1200);
+            // Object-fit: cover crop from video so faces never stretch
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const videoRatio = vw / vh;
+            const slotRatio = slotW / slotH;
 
-                // Convert to dataURL & display
-                const dataUrl = compositeCanvas.toDataURL('image/jpeg', 0.95);
-                photoCapture.src = dataUrl;
-                photoCapture.style.display = 'block';
-                video.style.display = 'none';
+            let sx = 0, sy = 0, sw = vw, sh = vh;
+            if (videoRatio > slotRatio) {
+                sw = vh * slotRatio;
+                sx = (vw - sw) / 2;
+            } else {
+                sh = vw / slotRatio;
+                sy = (vh - sh) / 2;
+            }
 
-                // Update controls
-                captureBtn.style.display = 'none';
-                retakeBtn.style.display = 'inline-flex';
-                printBtn.disabled = false;
+            // Clip to the LCD window, then mirror ONLY inside that window
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(slotX, slotY, slotW, slotH);
+            ctx.clip();
 
-                // Add to event gallery
-                addToGallery(dataUrl);
+            if (mirrorToggle.checked) {
+                ctx.translate(slotX + slotW, slotY);
+                ctx.scale(-1, 1);
+                ctx.drawImage(video, sx, sy, sw, sh, 0, 0, slotW, slotH);
+            } else {
+                ctx.drawImage(video, sx, sy, sw, sh, slotX, slotY, slotW, slotH);
+            }
+            ctx.restore();
+
+            // Draw transparent template frame on top
+            if (templateOverlay.complete && templateOverlay.naturalWidth > 0) {
+                ctx.drawImage(templateOverlay, 0, 0, cw, ch);
+            }
+
+            let dataUrl;
+            try {
+                dataUrl = compositeCanvas.toDataURL('image/jpeg', 0.95);
+            } catch (err) {
+                console.error('Export failed:', err);
+                setStatus('Cannot export canvas. Serve files from GitHub Pages or localhost.');
+                captureBtn.disabled = false;
+                return;
+            }
+
+            const newItem = {
+                id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                dataUrl,
+                mode: currentMode
             };
+            galleryItems.unshift(newItem);
+            showCapturedView(newItem);
         }
 
         retakeBtn.addEventListener('click', () => {
-            photoCapture.style.display = 'none';
-            video.style.display = 'block';
-            captureBtn.style.display = 'inline-flex';
-            captureBtn.disabled = false;
-            retakeBtn.style.display = 'none';
-            printBtn.disabled = true;
+            previewBox.classList.toggle('a4-mode', currentMode === 'a4');
+            showLiveView();
         });
 
-        printBtn.addEventListener('click', () => {
+        printBtn.addEventListener('click', async () => {
+            if (!photoCapture.src || photoCapture.style.display === 'none') return;
             printCanvas.src = photoCapture.src;
+            try {
+                if (printCanvas.decode) await printCanvas.decode();
+            } catch {}
             window.print();
         });
 
-        function addToGallery(dataUrl) {
-            const img = document.createElement('img');
-            img.src = dataUrl;
-            img.className = 'gallery-thumb';
-            img.onclick = () => {
-                photoCapture.src = dataUrl;
-                photoCapture.style.display = 'block';
-                video.style.display = 'none';
-                captureBtn.style.display = 'none';
-                retakeBtn.style.display = 'inline-flex';
-                printBtn.disabled = false;
-            };
-            galleryGrid.insertBefore(img, galleryGrid.firstChild);
-        }
+        downloadBtn.addEventListener('click', () => {
+            if (!photoCapture.src || photoCapture.style.display === 'none') return;
+            const item = galleryItems.find(g => g.id === selectedPhotoId);
+            const label = item ? item.mode.toUpperCase() : currentMode.toUpperCase();
+            const a = document.createElement('a');
+            a.href = photoCapture.src;
+            a.download = `Rockin20-${label}-${Date.now()}.jpg`;
+            a.click();
+        });
 
+        btn4R.addEventListener('click', () => switchMode('4r'));
+        btnA4.addEventListener('click', () => switchMode('a4'));
+
+        mirrorToggle.addEventListener('change', () => {
+            video.classList.toggle('no-mirror', !mirrorToggle.checked);
+        });
+
+        guideToggle.addEventListener('change', () => {
+            slotGuide.classList.toggle('visible', guideToggle.checked);
+        });
+
+        ['x', 'y', 'w', 'h'].forEach(k => {
+            slotInputs[k].addEventListener('input', () => {
+                slots[currentMode][k] = parseFloat(slotInputs[k].value);
+                applySlotStyles();
+                saveSlots();
+            });
+        });
+
+        resetSlotBtn.addEventListener('click', () => {
+            slots[currentMode] = { ...DEFAULT_SLOTS[currentMode] };
+            applySlotStyles();
+            saveSlots();
+        });
+
+        templateUpload.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                customTemplateUrls[currentMode] = reader.result;
+                templateOverlay.src = reader.result;
+                templateOverlay.style.display = 'block';
+                setStatus(`Loaded custom ${currentMode.toUpperCase()} frame: ${file.name}`);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        applySlotStyles();
+        updatePrintStyle(currentMode);
         initCamera();
     </script>
 </body>
