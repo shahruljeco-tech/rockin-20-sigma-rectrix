@@ -177,20 +177,23 @@
             background: rgba(30, 30, 30, 0.25);
         }
 
-        .photo-slot video,
-        .photo-slot .slot-still {
+        .photo-slot video {
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
-        }
-
-        .photo-slot video {
             transform: scaleX(-1);
         }
 
         .photo-slot video.no-mirror {
             transform: none;
+        }
+
+        .photo-slot .slot-still {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
         }
 
         .slot-still {
