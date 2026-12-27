@@ -141,6 +141,8 @@
   .btn-print:hover:not(:disabled) { background: #e74c3c; transform: translateY(-2px); }
   .btn-secondary { background: #333; color: #fff; border-color: #555; }
   .btn-secondary:hover:not(:disabled) { background: #444; }
+  .btn-wifi { background: #1e3a5f; color: #fff; border-color: #60a5fa; }
+  .btn-wifi:hover:not(:disabled) { background: #2563eb; }
   .btn-danger { background: #7f1d1d; color: #fff; border-color: #ef4444; }
   .btn-danger:hover:not(:disabled) { background: #b91c1c; }
   .status-banner { margin-top: 10px; font-size: 0.84rem; color: #f1c40f; min-height: 1.25em; text-align: center; }
@@ -157,6 +159,17 @@
   .template-selector { display: flex; flex-direction: column; gap: 7px; }
   .tab-btn { background: #fff; border: 2px solid var(--rock-black); padding: 9px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.83rem; text-align: center; }
   .tab-btn.active { background: var(--rock-black); color: var(--paper-color); }
+  .cam-box {
+    background: #e6dfd0; border: 2px solid var(--rock-black); border-radius: 5px;
+    padding: 8px; display: flex; flex-direction: column; gap: 7px; font-size: 0.76rem;
+  }
+  .cam-row { display: flex; gap: 6px; align-items: center; }
+  .cam-select {
+    flex: 1; font-family: 'Special Elite', monospace; font-size: 0.75rem;
+    padding: 6px; border: 2px solid var(--rock-black); border-radius: 4px;
+    background: #fff; color: var(--rock-black); font-weight: bold; min-width: 0;
+  }
+  .cam-hint { font-size: 0.68rem; color: #333; line-height: 1.3; }
   .control-group { border-top: 2px solid var(--rock-black); padding-top: 10px; font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
   .control-group label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: bold; cursor: pointer; }
   .slot-switcher { display: flex; gap: 6px; margin-bottom: 4px; }
@@ -164,7 +177,7 @@
   .slot-tab.active { background: var(--rock-black); color: var(--rock-yellow); }
   .slider-row { display: grid; grid-template-columns: 74px 1fr 44px; align-items: center; gap: 6px; font-size: 0.76rem; }
   .slider-row input[type="range"] { width: 100%; accent-color: var(--rock-red); }
-  .small-btn { font-family: 'Special Elite', monospace; font-size: 0.72rem; padding: 4px 8px; border: 2px solid var(--rock-black); background: #fff; color: var(--rock-black); cursor: pointer; border-radius: 3px; font-weight: bold; }
+  .small-btn { font-family: 'Special Elite', monospace; font-size: 0.72rem; padding: 5px 8px; border: 2px solid var(--rock-black); background: #fff; color: var(--rock-black); cursor: pointer; border-radius: 3px; font-weight: bold; }
   .small-btn:hover { background: var(--rock-yellow); }
   .small-btn.danger { background: var(--rock-red); color: #fff; }
   .small-btn.danger:hover { background: #e74c3c; }
@@ -244,11 +257,13 @@
     </div>
     <div class="booth-controls">
       <button class="btn btn-rock" id="captureBtn">📸 Take Photo</button>
+      <button class="btn btn-wifi" id="importPhotoBtn">📶 Import Canon / Photos</button>
       <button class="btn btn-secondary" id="redoShot1Btn" style="display:none;">↺ Redo Shot 1</button>
       <button class="btn btn-secondary" id="retakeBtn" style="display:none;">🔄 Retake</button>
       <button class="btn btn-print" id="printBtn" disabled>🖨️ Print 4R</button>
       <button class="btn btn-secondary" id="downloadBtn" style="display:none;">⬇ Save PNG</button>
       <button class="btn btn-danger" id="deleteCurrentBtn" style="display:none;">🗑 Delete</button>
+      <input type="file" id="photoImportInput" accept="image/*" style="display:none;">
     </div>
     <div class="status-banner" id="statusBanner"></div>
   </div>
@@ -258,6 +273,25 @@
       <button type="button" class="tab-btn active" id="btn4R">📸 4R Landscape (Camera Mockup)</button>
       <button type="button" class="tab-btn" id="btnA4">📰 A4 Newspaper (2 Photos — Kraft)</button>
     </div>
+
+    <div class="cam-box">
+      <strong>🎥 Camera Source (Wired / Wireless)</strong>
+      <div class="cam-row">
+        <select id="cameraSelect" class="cam-select">
+          <option value="facing:user">iPad Front Camera</option>
+          <option value="facing:environment">iPad Rear Camera (12MP)</option>
+        </select>
+        <button type="button" class="small-btn" id="refreshCamsBtn" title="Rescan USB-C & Capture Cards">↻</button>
+      </div>
+      <div class="cam-row">
+        <button type="button" class="small-btn" id="flipCamBtn" style="flex:1;">⇄ Flip Front / Rear</button>
+        <button type="button" class="small-btn" id="sidebarImportBtn" style="flex:1;">📶 Wi-Fi / Photos</button>
+      </div>
+      <div class="cam-hint" id="camHint">
+        Wired Canon M50 II: Micro-HDMI → UVC USB-C Capture Card (auto-listed above). Wireless: auto-save via Canon Camera Connect, then tap Wi-Fi / Photos.
+      </div>
+    </div>
+
     <div class="kraft-box" id="a4KraftOptions" style="display:none;">
       <label><span>No Background (Remove White)</span><input type="checkbox" id="stripWhiteToggle" checked></label>
       <label><span>Preview on Kraft (Screen Only)</span><input type="checkbox" id="kraftPreviewToggle" checked></label>
@@ -310,12 +344,14 @@ const slotBadge1 = $('slotBadge1'), slotBadge2 = $('slotBadge2');
 const slotRing1 = $('slotRing1'), slotRing2 = $('slotRing2');
 const slotGuide1 = $('slotGuide1'), slotGuide2 = $('slotGuide2');
 const templateOverlay = $('templateOverlay'), photoCapture = $('photoCapture');
-const captureBtn = $('captureBtn'), redoShot1Btn = $('redoShot1Btn'), retakeBtn = $('retakeBtn');
+const captureBtn = $('captureBtn'), importPhotoBtn = $('importPhotoBtn'), photoImportInput = $('photoImportInput');
+const redoShot1Btn = $('redoShot1Btn'), retakeBtn = $('retakeBtn');
 const printBtn = $('printBtn'), downloadBtn = $('downloadBtn'), deleteCurrentBtn = $('deleteCurrentBtn');
 const countdownOverlay = $('countdownOverlay'), countdownLabel = $('countdownLabel'), countdownNum = $('countdownNum');
 const flash = $('flash'), compositeCanvas = $('compositeCanvas'), printCanvas = $('printCanvas');
 const galleryGrid = $('galleryGrid'), galleryTitle = $('galleryTitle'), clearGalleryBtn = $('clearGalleryBtn');
 const statusBanner = $('statusBanner'), btn4R = $('btn4R'), btnA4 = $('btnA4');
+const cameraSelect = $('cameraSelect'), refreshCamsBtn = $('refreshCamsBtn'), flipCamBtn = $('flipCamBtn'), sidebarImportBtn = $('sidebarImportBtn');
 const a4KraftOptions = $('a4KraftOptions'), stripWhiteToggle = $('stripWhiteToggle'), kraftPreviewToggle = $('kraftPreviewToggle');
 const templateUpload = $('templateUpload'), mirrorToggle = $('mirrorToggle'), guideToggle = $('guideToggle');
 const a4SlotSwitcher = $('a4SlotSwitcher'), editSlot1Btn = $('editSlot1Btn'), editSlot2Btn = $('editSlot2Btn');
@@ -325,6 +361,7 @@ const slotVals = { x: $('slotXVal'), y: $('slotYVal'), w: $('slotWVal'), h: $('s
 
 let currentMode = '4r', editingSlot = 's1', activeCaptureSlot = 1, isCountingDown = false;
 let slots = loadSlots(), galleryItems = [], selectedPhotoId = null;
+let activeStream = null, activeFacing = 'user';
 const customTemplateSrc = { '4r': null, 'a4': null };
 const rawTemplateImages = { '4r': null, 'a4': null };
 const templateDimensions = { '4r': { width: 1600, height: 900 }, 'a4': { width: 2480, height: 3508 } };
@@ -374,15 +411,12 @@ function setPreviewAspectRatio(mode) {
 }
 function applyNotchCss() {
   if (currentMode === 'a4' && slots.a4.notch > 0) {
-    photoSlot1.classList.add('a4-notch');
-    photoSlot2.classList.add('a4-notch');
+    photoSlot1.classList.add('a4-notch'); photoSlot2.classList.add('a4-notch');
     photoSlot1.style.setProperty('--notch', `${(slots.a4.notch / 100) * photoSlot1.getBoundingClientRect().width}px`);
     photoSlot2.style.setProperty('--notch', `${(slots.a4.notch / 100) * photoSlot2.getBoundingClientRect().width}px`);
   } else {
-    photoSlot1.classList.remove('a4-notch');
-    photoSlot2.classList.remove('a4-notch');
-    photoSlot1.style.setProperty('--notch', '0px');
-    photoSlot2.style.setProperty('--notch', '0px');
+    photoSlot1.classList.remove('a4-notch'); photoSlot2.classList.remove('a4-notch');
+    photoSlot1.style.setProperty('--notch', '0px'); photoSlot2.style.setProperty('--notch', '0px');
   }
 }
 function applySlotStyles() {
@@ -421,6 +455,7 @@ function refreshA4SlotVisuals() {
     photoSlot1.classList.remove('waiting-slot');
     moveVideoToSlot(1);
     captureBtn.textContent = '📸 Take Photo';
+    importPhotoBtn.textContent = '📶 Import Canon / Photos';
     redoShot1Btn.style.display = 'none';
     return;
   }
@@ -436,6 +471,7 @@ function refreshA4SlotVisuals() {
       slotStill2.style.display = 'none'; slotBadge2.textContent = 'SHOT 2 NEXT'; slotBadge2.classList.add('visible');
     }
     captureBtn.textContent = '📸 Take Shot 1 / 2';
+    importPhotoBtn.textContent = '📶 Import Shot 1 / 2';
     redoShot1Btn.style.display = 'none';
   } else {
     if (a4SlotCanvases[1]) { slotStill1.style.display = 'block'; slotBadge1.classList.remove('visible'); }
@@ -444,6 +480,7 @@ function refreshA4SlotVisuals() {
     slotStill2.style.display = 'none'; slotBadge2.classList.remove('visible');
     photoSlot2.classList.remove('waiting-slot'); slotRing2.classList.add('visible');
     captureBtn.textContent = '📸 Take Shot 2 / 2';
+    importPhotoBtn.textContent = '📶 Import Shot 2 / 2';
     redoShot1Btn.style.display = 'inline-flex';
   }
 }
@@ -521,6 +558,7 @@ function showLiveView() {
   setPreviewAspectRatio(currentMode); updatePrintStyle(currentMode);
   applySlotStyles(); refreshA4SlotVisuals();
   captureBtn.style.display = 'inline-flex'; captureBtn.disabled = false;
+  importPhotoBtn.style.display = 'inline-flex';
   retakeBtn.style.display = 'none'; downloadBtn.style.display = 'none'; deleteCurrentBtn.style.display = 'none';
   printBtn.disabled = true;
   updateKraftPreviewClasses();
@@ -531,7 +569,7 @@ function showCapturedView(item) {
   updatePrintStyle(item.mode);
   photoCapture.src = item.dataUrl; photoCapture.style.display = 'block';
   photoSlot1.style.display = 'none'; photoSlot2.style.display = 'none'; templateOverlay.style.display = 'none';
-  captureBtn.style.display = 'none'; redoShot1Btn.style.display = 'none';
+  captureBtn.style.display = 'none'; importPhotoBtn.style.display = 'none'; redoShot1Btn.style.display = 'none';
   retakeBtn.style.display = 'inline-flex'; downloadBtn.style.display = 'inline-flex';
   downloadBtn.textContent = item.mode === 'a4' ? '⬇ Save PNG (No BG)' : '⬇ Save PNG';
   deleteCurrentBtn.style.display = 'inline-flex'; printBtn.disabled = false;
@@ -568,28 +606,139 @@ clearGalleryBtn.addEventListener('click', () => {
   galleryItems = []; showLiveView();
 });
 deleteCurrentBtn.addEventListener('click', () => { if (selectedPhotoId !== null) deletePhoto(selectedPhotoId); });
-async function initCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setStatus('Camera requires HTTPS or localhost (use GitHub Pages or Live Server).'); return;
+
+/* === Multi-Camera Manager (iPad Front/Rear + External USB-C / UVC Capture Cards) === */
+function stopCamera() {
+  if (activeStream) {
+    activeStream.getTracks().forEach(t => t.stop());
+    activeStream = null;
   }
+  video.srcObject = null;
+}
+function isLikelyExternal(label) {
+  const l = (label || '').toLowerCase();
+  if (!l) return false;
+  return !/(front|back|rear|facetime|built-in|ultra wide|telephoto|truedepth)/.test(l);
+}
+async function populateCameraList(activeDeviceId) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
   try {
-    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: 'user' }, audio: false });
-    setStatus('');
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cams = devices.filter(d => d.kind === 'videoinput');
+    const prevVal = cameraSelect.value;
+    cameraSelect.innerHTML = '';
+
+    // Always keep quick iPad Front / Rear options at top
+    const optFront = document.createElement('option');
+    optFront.value = 'facing:user'; optFront.textContent = '📱 iPad Front Camera (Selfie)';
+    const optRear = document.createElement('option');
+    optRear.value = 'facing:environment'; optRear.textContent = '📷 iPad Rear Camera (12MP)';
+    cameraSelect.appendChild(optFront);
+    cameraSelect.appendChild(optRear);
+
+    let extCount = 0;
+    cams.forEach((cam, idx) => {
+      if (!cam.deviceId) return;
+      const label = cam.label || `Camera ${idx + 1}`;
+      const external = isLikelyExternal(label);
+      if (external) extCount++;
+      const opt = document.createElement('option');
+      opt.value = cam.deviceId;
+      opt.textContent = external ? `🔌 [USB / External] ${label}` : `🎥 ${label}`;
+      cameraSelect.appendChild(opt);
+    });
+
+    if (activeDeviceId && [...cameraSelect.options].some(o => o.value === activeDeviceId)) {
+      cameraSelect.value = activeDeviceId;
+    } else if ([...cameraSelect.options].some(o => o.value === prevVal)) {
+      cameraSelect.value = prevVal;
+    }
+
+    if (extCount > 0) {
+      setStatus(`Detected ${extCount} external USB/UVC camera(s). Select it under Camera Source.`);
+    }
   } catch (err) {
-    console.error('Camera access failed:', err);
-    setStatus(`Camera error: ${err.name}. Check browser camera permission.`);
+    console.warn('Could not list cameras:', err);
   }
 }
-function captureVideoToCanvas(targetW, targetH) {
+async function startCamera(selection = 'facing:user') {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus('Camera requires HTTPS or localhost (use GitHub Pages).');
+    return;
+  }
+  stopCamera();
+
+  const buildConstraints = (hd) => {
+    const base = hd ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : {};
+    if (selection === 'facing:user') return { video: { ...base, facingMode: { ideal: 'user' } }, audio: false };
+    if (selection === 'facing:environment') return { video: { ...base, facingMode: { ideal: 'environment' } }, audio: false };
+    return { video: { ...base, deviceId: { exact: selection } }, audio: false };
+  };
+
+  try {
+    try {
+      activeStream = await navigator.mediaDevices.getUserMedia(buildConstraints(true));
+    } catch (e) {
+      activeStream = await navigator.mediaDevices.getUserMedia(buildConstraints(false));
+    }
+    video.srcObject = activeStream;
+    await video.play().catch(() => {});
+
+    const track = activeStream.getVideoTracks()[0];
+    const settings = track && track.getSettings ? track.getSettings() : {};
+    const label = (track && track.label) || '';
+    const isFront = selection === 'facing:user'
+      || settings.facingMode === 'user'
+      || /front|facetime|truedepth/i.test(label);
+
+    activeFacing = isFront ? 'user' : 'environment';
+    // Auto-disable mirror for Rear & External USB/Capture Card cameras so text stays readable
+    mirrorToggle.checked = isFront;
+    video.classList.toggle('no-mirror', !isFront);
+
+    setStatus(label ? `Active camera: ${label}` : '');
+    await populateCameraList(settings.deviceId || selection);
+  } catch (err) {
+    console.error('Camera start failed:', err);
+    setStatus(`Camera error (${err.name}). Tap ↻ to rescan or check Safari camera permission.`);
+  }
+}
+
+cameraSelect.addEventListener('change', () => startCamera(cameraSelect.value));
+refreshCamsBtn.addEventListener('click', async () => {
+  setStatus('Scanning for USB-C / UVC capture cards and cameras...');
+  await populateCameraList();
+  // Auto-switch to an external USB camera if one was just plugged in
+  const extOpt = [...cameraSelect.options].find(o => o.textContent.includes('[USB / External]'));
+  if (extOpt) {
+    cameraSelect.value = extOpt.value;
+    startCamera(extOpt.value);
+  } else {
+    setStatus('No USB/UVC capture card detected. Canon M50 II needs Micro-HDMI → UVC Capture Card (or use Wi-Fi / Photos import).');
+  }
+});
+flipCamBtn.addEventListener('click', () => {
+  const next = activeFacing === 'user' ? 'facing:environment' : 'facing:user';
+  cameraSelect.value = next;
+  startCamera(next);
+});
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+  navigator.mediaDevices.addEventListener('devicechange', () => populateCameraList());
+}
+
+/* === Capture & Wireless/Photos Import Compositing === */
+function drawSourceToCanvas(source, targetW, targetH, applyMirror) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(targetW)); c.height = Math.max(1, Math.round(targetH));
-  const ctx = c.getContext('2d'), vw = video.videoWidth, vh = video.videoHeight;
-  const videoRatio = vw / vh, slotRatio = c.width / c.height;
+  const ctx = c.getContext('2d');
+  const vw = source.videoWidth || source.naturalWidth;
+  const vh = source.videoHeight || source.naturalHeight;
+  const srcRatio = vw / vh, slotRatio = c.width / c.height;
   let sx = 0, sy = 0, sw = vw, sh = vh;
-  if (videoRatio > slotRatio) { sw = vh * slotRatio; sx = (vw - sw) / 2; }
+  if (srcRatio > slotRatio) { sw = vh * slotRatio; sx = (vw - sw) / 2; }
   else { sh = vw / slotRatio; sy = (vh - sh) / 2; }
-  if (mirrorToggle.checked) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  if (applyMirror) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return c;
 }
 function clipConcaveRect(ctx, x, y, w, h, r) {
@@ -610,7 +759,7 @@ function clipConcaveRect(ctx, x, y, w, h, r) {
 }
 captureBtn.addEventListener('click', () => {
   if (isCountingDown) return;
-  if (!video.videoWidth || !video.videoHeight) { setStatus('Camera feed is not ready yet.'); return; }
+  if (!video.videoWidth || !video.videoHeight) { setStatus('Camera feed is not ready yet. Pick a camera or use Import Canon / Photos.'); return; }
   isCountingDown = true; captureBtn.disabled = true;
   countdownOverlay.classList.add('active');
   countdownLabel.textContent = currentMode === 'a4' ? `SHOT ${activeCaptureSlot} OF 2` : 'GET READY';
@@ -623,36 +772,40 @@ captureBtn.addEventListener('click', () => {
 });
 function triggerShutter() {
   flash.classList.add('trigger'); setTimeout(() => flash.classList.remove('trigger'), 450);
-  if (currentMode === '4r') finalize4R(); else handleA4Shot();
+  if (currentMode === '4r') finalize4R(null); else handleA4Shot(null);
 }
-function finalize4R() {
+function finalize4R(importedImg) {
   const rawImg = rawTemplateImages['4r'], cw = 1800;
   const ch = rawImg ? Math.round(cw * (rawImg.naturalHeight / rawImg.naturalWidth)) : 1200;
   compositeCanvas.width = cw; compositeCanvas.height = ch;
   const ctx = compositeCanvas.getContext('2d'); ctx.clearRect(0, 0, cw, ch);
   const s = slots['4r'].s1;
   const sx = (s.x / 100) * cw, sy = (s.y / 100) * ch, sw = (s.w / 100) * cw, sh = (s.h / 100) * ch;
-  const frameCanvas = captureVideoToCanvas(sw, sh);
+  const frameCanvas = importedImg
+    ? drawSourceToCanvas(importedImg, sw, sh, false)
+    : drawSourceToCanvas(video, sw, sh, mirrorToggle.checked);
   ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
   ctx.drawImage(frameCanvas, sx, sy, sw, sh); ctx.restore();
   if (rawImg) ctx.drawImage(rawImg, 0, 0, cw, ch);
   try {
     const newItem = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), dataUrl: compositeCanvas.toDataURL('image/png'), mode: '4r', ext: 'png', width: cw, height: ch };
-    galleryItems.unshift(newItem); showCapturedView(newItem);
+    galleryItems.unshift(newItem); setStatus(''); showCapturedView(newItem);
   } catch (err) {
-    console.error('Export failed:', err); setStatus('Cannot export canvas. Serve files from GitHub Pages or localhost.'); captureBtn.disabled = false;
+    console.error('Export failed:', err); setStatus('Cannot export canvas. Serve files from GitHub Pages.'); captureBtn.disabled = false;
   }
 }
-function handleA4Shot() {
+function handleA4Shot(importedImg) {
   const rawImg = rawTemplateImages['a4'], cw = 2480;
   const ch = rawImg ? Math.round(cw * (rawImg.naturalHeight / rawImg.naturalWidth)) : 3508;
   const s = slots.a4[activeCaptureSlot === 1 ? 's1' : 's2'];
-  const shotCanvas = captureVideoToCanvas((s.w / 100) * cw, (s.h / 100) * ch);
+  const shotCanvas = importedImg
+    ? drawSourceToCanvas(importedImg, (s.w / 100) * cw, (s.h / 100) * ch, false)
+    : drawSourceToCanvas(video, (s.w / 100) * cw, (s.h / 100) * ch, mirrorToggle.checked);
   a4SlotCanvases[activeCaptureSlot] = shotCanvas;
   if (activeCaptureSlot === 1) {
     slotStill1.src = shotCanvas.toDataURL('image/jpeg', 0.92);
     activeCaptureSlot = 2; refreshA4SlotVisuals(); captureBtn.disabled = false;
-    setStatus('Shot 1 saved! Pose for Shot 2 (Right Frame) and click Take Shot 2 / 2.'); return;
+    setStatus('Shot 1 saved! Take or import Shot 2 (Right Frame).'); return;
   }
   compositeCanvas.width = cw; compositeCanvas.height = ch;
   const ctx = compositeCanvas.getContext('2d'); ctx.clearRect(0, 0, cw, ch);
@@ -673,9 +826,36 @@ function handleA4Shot() {
     galleryItems.unshift(newItem); a4SlotCanvases = { 1: null, 2: null }; activeCaptureSlot = 1;
     setStatus(''); showCapturedView(newItem);
   } catch (err) {
-    console.error('Export failed:', err); setStatus('Cannot export canvas. Serve files from GitHub Pages or localhost.'); captureBtn.disabled = false;
+    console.error('Export failed:', err); setStatus('Cannot export canvas. Serve files from GitHub Pages.'); captureBtn.disabled = false;
   }
 }
+
+function openPhotoImport() {
+  if (isCountingDown) return;
+  if (selectedPhotoId) showLiveView();
+  photoImportInput.click();
+}
+importPhotoBtn.addEventListener('click', openPhotoImport);
+sidebarImportBtn.addEventListener('click', openPhotoImport);
+photoImportInput.addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  const objUrl = URL.createObjectURL(file);
+  img.onload = () => {
+    URL.revokeObjectURL(objUrl);
+    if (currentMode === '4r') finalize4R(img);
+    else handleA4Shot(img);
+    photoImportInput.value = '';
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+    setStatus('Could not load the selected photo.');
+    photoImportInput.value = '';
+  };
+  img.src = objUrl;
+});
+
 redoShot1Btn.addEventListener('click', () => {
   if (isCountingDown) return;
   a4SlotCanvases[1] = null; slotStill1.removeAttribute('src'); activeCaptureSlot = 1;
@@ -722,7 +902,7 @@ templateUpload.addEventListener('change', (e) => {
   reader.readAsDataURL(file);
 });
 window.addEventListener('resize', applyNotchCss);
-applySlotStyles(); updatePrintStyle(currentMode); loadTemplate('4r'); initCamera();
+applySlotStyles(); updatePrintStyle(currentMode); loadTemplate('4r'); startCamera('facing:user');
 </script>
 </body>
 </html>
