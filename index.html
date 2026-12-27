@@ -72,7 +72,9 @@
     border-radius: 6px;
     overflow: hidden;
     box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    transition: border-color 0.15s;
   }
+  .preview-box.drag-over { border-color: var(--rock-yellow); box-shadow: 0 0 0 4px rgba(241,196,15,0.45); }
   .preview-box.a4-mode {
     aspect-ratio: 210 / 297;
     max-width: 500px;
@@ -115,10 +117,10 @@
   .photo-slot video.no-mirror { transform: none; }
   .photo-slot .slot-still { width: 100%; height: 100%; object-fit: cover; display: none; }
   .slot-badge {
-    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-    font-family: 'Teko', sans-serif; font-size: 2rem; letter-spacing: 1px;
-    color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.28);
-    text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 2;
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 10px;
+    font-family: 'Teko', sans-serif; font-size: 1.7rem; line-height: 1.1; letter-spacing: 1px;
+    color: rgba(255,255,255,0.92); background: rgba(0,0,0,0.42);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.85); pointer-events: none; z-index: 2;
   }
   .slot-badge.visible { display: flex; }
   .slot-active-ring { position: absolute; inset: 0; border: 3px solid var(--rock-yellow); pointer-events: none; display: none; z-index: 3; box-shadow: inset 0 0 14px rgba(241, 196, 15, 0.45); }
@@ -169,7 +171,7 @@
     padding: 6px; border: 2px solid var(--rock-black); border-radius: 4px;
     background: #fff; color: var(--rock-black); font-weight: bold; min-width: 0;
   }
-  .cam-hint { font-size: 0.68rem; color: #333; line-height: 1.3; }
+  .cam-hint { font-size: 0.69rem; color: #222; line-height: 1.35; }
   .control-group { border-top: 2px solid var(--rock-black); padding-top: 10px; font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
   .control-group label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: bold; cursor: pointer; }
   .slot-switcher { display: flex; gap: 6px; margin-bottom: 4px; }
@@ -237,7 +239,7 @@
       <div class="photo-slot" id="photoSlot1">
         <video id="videoFeed" autoplay playsinline muted></video>
         <img class="slot-still" id="slotStill1" alt="Shot 1">
-        <div class="slot-badge" id="slotBadge1">SHOT 1</div>
+        <div class="slot-badge" id="slotBadge1">SHOOT ON CANON → TAP PICK</div>
         <div class="slot-active-ring" id="slotRing1"></div>
         <div class="slot-guide" id="slotGuide1"></div>
       </div>
@@ -256,10 +258,10 @@
       <div class="flash-effect" id="flash"></div>
     </div>
     <div class="booth-controls">
-      <button class="btn btn-rock" id="captureBtn">📸 Take Photo</button>
-      <button class="btn btn-wifi" id="importPhotoBtn">📶 Import Canon / Photos</button>
+      <button class="btn btn-rock" id="captureBtn">📷 Pick Canon Photo</button>
+      <button class="btn btn-wifi" id="importPhotoBtn" style="display:none;">📶 Import Canon / Photos</button>
       <button class="btn btn-secondary" id="redoShot1Btn" style="display:none;">↺ Redo Shot 1</button>
-      <button class="btn btn-secondary" id="retakeBtn" style="display:none;">🔄 Retake</button>
+      <button class="btn btn-secondary" id="retakeBtn" style="display:none;">🔄 Next Guest</button>
       <button class="btn btn-print" id="printBtn" disabled>🖨️ Print 4R</button>
       <button class="btn btn-secondary" id="downloadBtn" style="display:none;">⬇ Save PNG</button>
       <button class="btn btn-danger" id="deleteCurrentBtn" style="display:none;">🗑 Delete</button>
@@ -275,20 +277,21 @@
     </div>
 
     <div class="cam-box">
-      <strong>🎥 Camera Source (Wired / Wireless)</strong>
+      <strong>🎥 Camera Source</strong>
       <div class="cam-row">
         <select id="cameraSelect" class="cam-select">
-          <option value="facing:user">iPad Front Camera</option>
-          <option value="facing:environment">iPad Rear Camera (12MP)</option>
+          <option value="canon:connect">📷 Canon Camera Connect (Auto-Transfer)</option>
+          <option value="facing:user">📱 iPad Front Camera (Live)</option>
+          <option value="facing:environment">📷 iPad Rear Camera 12MP (Live)</option>
         </select>
-        <button type="button" class="small-btn" id="refreshCamsBtn" title="Rescan USB-C & Capture Cards">↻</button>
+        <button type="button" class="small-btn" id="refreshCamsBtn" title="Scan USB-C Capture Cards">↻</button>
       </div>
       <div class="cam-row">
-        <button type="button" class="small-btn" id="flipCamBtn" style="flex:1;">⇄ Flip Front / Rear</button>
-        <button type="button" class="small-btn" id="sidebarImportBtn" style="flex:1;">📶 Wi-Fi / Photos</button>
+        <button type="button" class="small-btn" id="canonModeBtn" style="flex:1;">📷 Canon Mode</button>
+        <button type="button" class="small-btn" id="flipCamBtn" style="flex:1;">⇄ Live iPad Cam</button>
       </div>
       <div class="cam-hint" id="camHint">
-        Wired Canon M50 II: Micro-HDMI → UVC USB-C Capture Card (auto-listed above). Wireless: auto-save via Canon Camera Connect, then tap Wi-Fi / Photos.
+        Canon Mode: Enable <b>Auto transfer</b> in Canon Camera Connect. Shoot on EOS M50 II, then tap <b>Pick Canon Photo</b> (select 2 at once for A4, or drag from Photos in Split View).
       </div>
     </div>
 
@@ -298,7 +301,7 @@
     </div>
     <div class="control-group">
       <label><span>Load Custom PNG Frame</span><input type="file" id="templateUpload" accept="image/png" style="max-width:155px; font-size:0.7rem;"></label>
-      <label><span>Mirror Camera Preview</span><input type="checkbox" id="mirrorToggle" checked></label>
+      <label><span>Mirror Live Preview</span><input type="checkbox" id="mirrorToggle" checked></label>
       <label><span>Show Alignment Guide</span><input type="checkbox" id="guideToggle"></label>
     </div>
     <details class="control-group" open>
@@ -351,7 +354,7 @@ const countdownOverlay = $('countdownOverlay'), countdownLabel = $('countdownLab
 const flash = $('flash'), compositeCanvas = $('compositeCanvas'), printCanvas = $('printCanvas');
 const galleryGrid = $('galleryGrid'), galleryTitle = $('galleryTitle'), clearGalleryBtn = $('clearGalleryBtn');
 const statusBanner = $('statusBanner'), btn4R = $('btn4R'), btnA4 = $('btnA4');
-const cameraSelect = $('cameraSelect'), refreshCamsBtn = $('refreshCamsBtn'), flipCamBtn = $('flipCamBtn'), sidebarImportBtn = $('sidebarImportBtn');
+const cameraSelect = $('cameraSelect'), refreshCamsBtn = $('refreshCamsBtn'), canonModeBtn = $('canonModeBtn'), flipCamBtn = $('flipCamBtn');
 const a4KraftOptions = $('a4KraftOptions'), stripWhiteToggle = $('stripWhiteToggle'), kraftPreviewToggle = $('kraftPreviewToggle');
 const templateUpload = $('templateUpload'), mirrorToggle = $('mirrorToggle'), guideToggle = $('guideToggle');
 const a4SlotSwitcher = $('a4SlotSwitcher'), editSlot1Btn = $('editSlot1Btn'), editSlot2Btn = $('editSlot2Btn');
@@ -361,7 +364,7 @@ const slotVals = { x: $('slotXVal'), y: $('slotYVal'), w: $('slotWVal'), h: $('s
 
 let currentMode = '4r', editingSlot = 's1', activeCaptureSlot = 1, isCountingDown = false;
 let slots = loadSlots(), galleryItems = [], selectedPhotoId = null;
-let activeStream = null, activeFacing = 'user';
+let activeStream = null, activeFacing = 'user', cameraSourceMode = 'canon';
 const customTemplateSrc = { '4r': null, 'a4': null };
 const rawTemplateImages = { '4r': null, 'a4': null };
 const templateDimensions = { '4r': { width: 1600, height: 900 }, 'a4': { width: 2480, height: 3508 } };
@@ -444,43 +447,70 @@ function moveVideoToSlot(slotNum) {
     target.prepend(video);
     if (video.srcObject) video.play().catch(() => {});
   }
-  video.style.display = 'block';
+  video.style.display = cameraSourceMode === 'live' ? 'block' : 'none';
 }
-function refreshA4SlotVisuals() {
+function refreshSlotVisuals() {
+  const isCanon = cameraSourceMode === 'canon';
+  photoImportInput.multiple = (currentMode === 'a4' && activeCaptureSlot === 1);
+  importPhotoBtn.style.display = (!selectedPhotoId && !isCanon) ? 'inline-flex' : 'none';
+
   if (currentMode !== 'a4') {
     photoSlot2.style.display = 'none';
     slotStill1.style.display = 'none'; slotStill2.style.display = 'none';
-    slotBadge1.classList.remove('visible'); slotBadge2.classList.remove('visible');
-    slotRing1.classList.remove('visible'); slotRing2.classList.remove('visible');
+    slotBadge2.classList.remove('visible');
+    slotRing1.classList.toggle('visible', isCanon);
+    slotRing2.classList.remove('visible');
     photoSlot1.classList.remove('waiting-slot');
     moveVideoToSlot(1);
-    captureBtn.textContent = '📸 Take Photo';
-    importPhotoBtn.textContent = '📶 Import Canon / Photos';
+    if (isCanon) {
+      slotBadge1.textContent = 'CANON READY — TAP PICK PHOTO';
+      slotBadge1.classList.add('visible');
+      captureBtn.textContent = '📷 Pick Canon Photo';
+    } else {
+      slotBadge1.classList.remove('visible');
+      captureBtn.textContent = '📸 Take Photo';
+      importPhotoBtn.textContent = '📶 Import Canon / Photos';
+    }
     redoShot1Btn.style.display = 'none';
     return;
   }
+
   photoSlot2.style.display = 'block';
   if (activeCaptureSlot === 1) {
     moveVideoToSlot(1);
-    slotStill1.style.display = 'none'; slotBadge1.classList.remove('visible');
+    slotStill1.style.display = 'none';
     photoSlot1.classList.remove('waiting-slot'); slotRing1.classList.add('visible');
     photoSlot2.classList.add('waiting-slot'); slotRing2.classList.remove('visible');
+    if (isCanon) {
+      slotBadge1.textContent = 'SHOT 1 (OR PICK 2 AT ONCE)';
+      slotBadge1.classList.add('visible');
+      captureBtn.textContent = '📷 Pick 1–2 Canon Photos';
+    } else {
+      slotBadge1.classList.remove('visible');
+      captureBtn.textContent = '📸 Take Shot 1 / 2';
+      importPhotoBtn.textContent = '📶 Import 1–2 Photos';
+    }
     if (a4SlotCanvases[2]) {
       slotStill2.style.display = 'block'; slotBadge2.classList.remove('visible');
     } else {
       slotStill2.style.display = 'none'; slotBadge2.textContent = 'SHOT 2 NEXT'; slotBadge2.classList.add('visible');
     }
-    captureBtn.textContent = '📸 Take Shot 1 / 2';
-    importPhotoBtn.textContent = '📶 Import Shot 1 / 2';
     redoShot1Btn.style.display = 'none';
   } else {
     if (a4SlotCanvases[1]) { slotStill1.style.display = 'block'; slotBadge1.classList.remove('visible'); }
     photoSlot1.classList.remove('waiting-slot'); slotRing1.classList.remove('visible');
     moveVideoToSlot(2);
-    slotStill2.style.display = 'none'; slotBadge2.classList.remove('visible');
+    slotStill2.style.display = 'none';
     photoSlot2.classList.remove('waiting-slot'); slotRing2.classList.add('visible');
-    captureBtn.textContent = '📸 Take Shot 2 / 2';
-    importPhotoBtn.textContent = '📶 Import Shot 2 / 2';
+    if (isCanon) {
+      slotBadge2.textContent = 'TAP PICK SHOT 2 (CANON)';
+      slotBadge2.classList.add('visible');
+      captureBtn.textContent = '📷 Pick Shot 2 (Canon)';
+    } else {
+      slotBadge2.classList.remove('visible');
+      captureBtn.textContent = '📸 Take Shot 2 / 2';
+      importPhotoBtn.textContent = '📶 Import Shot 2 / 2';
+    }
     redoShot1Btn.style.display = 'inline-flex';
   }
 }
@@ -503,7 +533,7 @@ function buildStrippedA4Canvas(img, sourceKey) {
     return c;
   } catch (err) {
     console.warn('White removal skipped:', err);
-    setStatus('Open on GitHub Pages or localhost so auto white-removal works on A4.');
+    setStatus('Open on GitHub Pages so auto white-removal works on A4.');
     return null;
   }
 }
@@ -526,13 +556,17 @@ function loadTemplate(mode) {
   const img = new Image();
   img.onload = () => {
     rawTemplateImages[mode] = img;
-    if (mode === 'a4') { a4StrippedCanvas = null; a4StrippedDataUrl = null; a4StrippedKey = ''; }
-    if (currentMode === mode) { applyTemplateDisplay(mode); setStatus(''); }
+    templateDimensions[mode] = { width: img.naturalWidth, height: img.naturalHeight };
+    if (mode === 'a4') {
+      a4StrippedCanvas = null; a4StrippedDataUrl = null; a4StrippedKey = '';
+      if (stripWhiteToggle.checked) buildStrippedA4Canvas(img, src);
+    }
+    if (currentMode === mode) applyTemplateDisplay(mode);
   };
   img.onerror = () => {
     if (currentMode === mode) {
       templateOverlay.style.display = 'none';
-      setStatus(`Template "${src}" not found. Check exact filename or use "Load Custom PNG Frame".`);
+      setStatus(`Template "${src}" not found. Check exact filename or load custom PNG.`);
     }
   };
   img.src = src;
@@ -556,9 +590,8 @@ function showLiveView() {
   photoSlot1.style.display = 'block';
   templateOverlay.style.display = rawTemplateImages[currentMode] ? 'block' : 'none';
   setPreviewAspectRatio(currentMode); updatePrintStyle(currentMode);
-  applySlotStyles(); refreshA4SlotVisuals();
+  applySlotStyles(); refreshSlotVisuals();
   captureBtn.style.display = 'inline-flex'; captureBtn.disabled = false;
-  importPhotoBtn.style.display = 'inline-flex';
   retakeBtn.style.display = 'none'; downloadBtn.style.display = 'none'; deleteCurrentBtn.style.display = 'none';
   printBtn.disabled = true;
   updateKraftPreviewClasses();
@@ -607,7 +640,7 @@ clearGalleryBtn.addEventListener('click', () => {
 });
 deleteCurrentBtn.addEventListener('click', () => { if (selectedPhotoId !== null) deletePhoto(selectedPhotoId); });
 
-/* === Multi-Camera Manager (iPad Front/Rear + External USB-C / UVC Capture Cards) === */
+/* === Camera Source Manager (Canon Camera Connect + iPad Live + USB-C UVC) === */
 function stopCamera() {
   if (activeStream) {
     activeStream.getTracks().forEach(t => t.stop());
@@ -620,53 +653,54 @@ function isLikelyExternal(label) {
   if (!l) return false;
   return !/(front|back|rear|facetime|built-in|ultra wide|telephoto|truedepth)/.test(l);
 }
-async function populateCameraList(activeDeviceId) {
+async function populateCameraList(activeVal) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
   try {
     const devices = await navigator.mediaDevices.enumerateDevices();
     const cams = devices.filter(d => d.kind === 'videoinput');
-    const prevVal = cameraSelect.value;
+    const keepVal = activeVal || cameraSelect.value;
     cameraSelect.innerHTML = '';
 
-    // Always keep quick iPad Front / Rear options at top
-    const optFront = document.createElement('option');
-    optFront.value = 'facing:user'; optFront.textContent = '📱 iPad Front Camera (Selfie)';
-    const optRear = document.createElement('option');
-    optRear.value = 'facing:environment'; optRear.textContent = '📷 iPad Rear Camera (12MP)';
-    cameraSelect.appendChild(optFront);
-    cameraSelect.appendChild(optRear);
-
-    let extCount = 0;
-    cams.forEach((cam, idx) => {
-      if (!cam.deviceId) return;
-      const label = cam.label || `Camera ${idx + 1}`;
-      const external = isLikelyExternal(label);
-      if (external) extCount++;
-      const opt = document.createElement('option');
-      opt.value = cam.deviceId;
-      opt.textContent = external ? `🔌 [USB / External] ${label}` : `🎥 ${label}`;
+    [
+      ['canon:connect', '📷 Canon Camera Connect (Auto-Transfer)'],
+      ['facing:user', '📱 iPad Front Camera (Live)'],
+      ['facing:environment', '📷 iPad Rear Camera 12MP (Live)']
+    ].forEach(([val, txt]) => {
+      const opt = document.createElement('option'); opt.value = val; opt.textContent = txt;
       cameraSelect.appendChild(opt);
     });
 
-    if (activeDeviceId && [...cameraSelect.options].some(o => o.value === activeDeviceId)) {
-      cameraSelect.value = activeDeviceId;
-    } else if ([...cameraSelect.options].some(o => o.value === prevVal)) {
-      cameraSelect.value = prevVal;
-    }
+    cams.forEach((cam, idx) => {
+      if (!cam.deviceId) return;
+      const label = cam.label || `Camera ${idx + 1}`;
+      const ext = isLikelyExternal(label);
+      const opt = document.createElement('option');
+      opt.value = cam.deviceId;
+      opt.textContent = ext ? `🔌 [USB / External] ${label}` : `🎥 ${label}`;
+      cameraSelect.appendChild(opt);
+    });
 
-    if (extCount > 0) {
-      setStatus(`Detected ${extCount} external USB/UVC camera(s). Select it under Camera Source.`);
-    }
+    if ([...cameraSelect.options].some(o => o.value === keepVal)) cameraSelect.value = keepVal;
   } catch (err) {
     console.warn('Could not list cameras:', err);
   }
 }
-async function startCamera(selection = 'facing:user') {
+function enableCanonConnectMode() {
+  stopCamera();
+  cameraSourceMode = 'canon';
+  cameraSelect.value = 'canon:connect';
+  refreshSlotVisuals();
+  setStatus('Canon Camera Connect Mode ready. Shoot on EOS M50 II, then tap Pick Canon Photo.');
+}
+async function startCamera(selection) {
+  if (selection === 'canon:connect') { enableCanonConnectMode(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setStatus('Camera requires HTTPS or localhost (use GitHub Pages).');
+    setStatus('Live camera requires HTTPS. Switch to Canon Camera Connect Mode instead.');
     return;
   }
   stopCamera();
+  cameraSourceMode = 'live';
+  refreshSlotVisuals();
 
   const buildConstraints = (hd) => {
     const base = hd ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : {};
@@ -676,57 +710,54 @@ async function startCamera(selection = 'facing:user') {
   };
 
   try {
-    try {
-      activeStream = await navigator.mediaDevices.getUserMedia(buildConstraints(true));
-    } catch (e) {
-      activeStream = await navigator.mediaDevices.getUserMedia(buildConstraints(false));
-    }
+    try { activeStream = await navigator.mediaDevices.getUserMedia(buildConstraints(true)); }
+    catch (e) { activeStream = await navigator.mediaDevices.getUserMedia(buildConstraints(false)); }
     video.srcObject = activeStream;
     await video.play().catch(() => {});
 
     const track = activeStream.getVideoTracks()[0];
     const settings = track && track.getSettings ? track.getSettings() : {};
     const label = (track && track.label) || '';
-    const isFront = selection === 'facing:user'
-      || settings.facingMode === 'user'
-      || /front|facetime|truedepth/i.test(label);
-
+    const isFront = selection === 'facing:user' || settings.facingMode === 'user' || /front|facetime|truedepth/i.test(label);
     activeFacing = isFront ? 'user' : 'environment';
-    // Auto-disable mirror for Rear & External USB/Capture Card cameras so text stays readable
     mirrorToggle.checked = isFront;
     video.classList.toggle('no-mirror', !isFront);
-
-    setStatus(label ? `Active camera: ${label}` : '');
+    setStatus(label ? `Live camera: ${label}` : '');
     await populateCameraList(settings.deviceId || selection);
   } catch (err) {
     console.error('Camera start failed:', err);
-    setStatus(`Camera error (${err.name}). Tap ↻ to rescan or check Safari camera permission.`);
+    setStatus(`Camera error (${err.name}). Use Canon Camera Connect Mode or check Safari permission.`);
   }
 }
 
 cameraSelect.addEventListener('change', () => startCamera(cameraSelect.value));
-refreshCamsBtn.addEventListener('click', async () => {
-  setStatus('Scanning for USB-C / UVC capture cards and cameras...');
-  await populateCameraList();
-  // Auto-switch to an external USB camera if one was just plugged in
-  const extOpt = [...cameraSelect.options].find(o => o.textContent.includes('[USB / External]'));
-  if (extOpt) {
-    cameraSelect.value = extOpt.value;
-    startCamera(extOpt.value);
-  } else {
-    setStatus('No USB/UVC capture card detected. Canon M50 II needs Micro-HDMI → UVC Capture Card (or use Wi-Fi / Photos import).');
-  }
-});
+canonModeBtn.addEventListener('click', enableCanonConnectMode);
 flipCamBtn.addEventListener('click', () => {
-  const next = activeFacing === 'user' ? 'facing:environment' : 'facing:user';
+  const next = (cameraSourceMode === 'live' && activeFacing === 'user') ? 'facing:environment' : 'facing:user';
   cameraSelect.value = next;
   startCamera(next);
+});
+refreshCamsBtn.addEventListener('click', async () => {
+  setStatus('Scanning for USB-C / UVC capture cards...');
+  await populateCameraList();
+  const extOpt = [...cameraSelect.options].find(o => o.textContent.includes('[USB / External]'));
+  if (extOpt) { cameraSelect.value = extOpt.value; startCamera(extOpt.value); }
+  else { setStatus('No USB capture card found. Keep using Canon Camera Connect Mode!'); }
 });
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
   navigator.mediaDevices.addEventListener('devicechange', () => populateCameraList());
 }
 
-/* === Capture & Wireless/Photos Import Compositing === */
+/* === Image Compositing (Canon Photos + Live Camera) === */
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
 function drawSourceToCanvas(source, targetW, targetH, applyMirror) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(targetW)); c.height = Math.max(1, Math.round(targetH));
@@ -759,7 +790,8 @@ function clipConcaveRect(ctx, x, y, w, h, r) {
 }
 captureBtn.addEventListener('click', () => {
   if (isCountingDown) return;
-  if (!video.videoWidth || !video.videoHeight) { setStatus('Camera feed is not ready yet. Pick a camera or use Import Canon / Photos.'); return; }
+  if (cameraSourceMode === 'canon') { openPhotoImport(); return; }
+  if (!video.videoWidth || !video.videoHeight) { setStatus('Live camera not ready. Pick a camera or use Canon Mode.'); return; }
   isCountingDown = true; captureBtn.disabled = true;
   countdownOverlay.classList.add('active');
   countdownLabel.textContent = currentMode === 'a4' ? `SHOT ${activeCaptureSlot} OF 2` : 'GET READY';
@@ -804,8 +836,8 @@ function handleA4Shot(importedImg) {
   a4SlotCanvases[activeCaptureSlot] = shotCanvas;
   if (activeCaptureSlot === 1) {
     slotStill1.src = shotCanvas.toDataURL('image/jpeg', 0.92);
-    activeCaptureSlot = 2; refreshA4SlotVisuals(); captureBtn.disabled = false;
-    setStatus('Shot 1 saved! Take or import Shot 2 (Right Frame).'); return;
+    activeCaptureSlot = 2; refreshSlotVisuals(); captureBtn.disabled = false;
+    setStatus('Shot 1 placed! Now pick or capture Shot 2 (Right Frame).'); return;
   }
   compositeCanvas.width = cw; compositeCanvas.height = ch;
   const ctx = compositeCanvas.getContext('2d'); ctx.clearRect(0, 0, cw, ch);
@@ -833,33 +865,57 @@ function handleA4Shot(importedImg) {
 function openPhotoImport() {
   if (isCountingDown) return;
   if (selectedPhotoId) showLiveView();
+  photoImportInput.multiple = (currentMode === 'a4' && activeCaptureSlot === 1);
   photoImportInput.click();
 }
+async function handleImportedFiles(fileList) {
+  const files = [...fileList].filter(f => f.type && f.type.startsWith('image/'));
+  if (!files.length) return;
+  if (selectedPhotoId) showLiveView();
+  setStatus('Framing Canon photo...');
+  try {
+    if (currentMode === '4r') {
+      finalize4R(await loadImageFile(files[0]));
+    } else if (files.length >= 2 && activeCaptureSlot === 1) {
+      const img1 = await loadImageFile(files[0]);
+      const img2 = await loadImageFile(files[1]);
+      handleA4Shot(img1);
+      handleA4Shot(img2);
+    } else {
+      handleA4Shot(await loadImageFile(files[0]));
+    }
+  } catch (err) {
+    console.error(err);
+    setStatus('Could not load the selected Canon photo.');
+  }
+}
+
 importPhotoBtn.addEventListener('click', openPhotoImport);
-sidebarImportBtn.addEventListener('click', openPhotoImport);
 photoImportInput.addEventListener('change', (e) => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const img = new Image();
-  const objUrl = URL.createObjectURL(file);
-  img.onload = () => {
-    URL.revokeObjectURL(objUrl);
-    if (currentMode === '4r') finalize4R(img);
-    else handleA4Shot(img);
-    photoImportInput.value = '';
-  };
-  img.onerror = () => {
-    URL.revokeObjectURL(objUrl);
-    setStatus('Could not load the selected photo.');
-    photoImportInput.value = '';
-  };
-  img.src = objUrl;
+  if (e.target.files && e.target.files.length) handleImportedFiles(e.target.files);
+  photoImportInput.value = '';
+});
+
+/* Drag & Drop from iPad Split View Photos app + Clipboard Paste */
+previewBox.addEventListener('dragover', (e) => { e.preventDefault(); previewBox.classList.add('drag-over'); });
+previewBox.addEventListener('dragleave', () => previewBox.classList.remove('drag-over'));
+previewBox.addEventListener('drop', (e) => {
+  e.preventDefault(); previewBox.classList.remove('drag-over');
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    handleImportedFiles(e.dataTransfer.files);
+  }
+});
+window.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.items || [])]
+    .filter(i => i.type && i.type.startsWith('image/'))
+    .map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) handleImportedFiles(files);
 });
 
 redoShot1Btn.addEventListener('click', () => {
   if (isCountingDown) return;
   a4SlotCanvases[1] = null; slotStill1.removeAttribute('src'); activeCaptureSlot = 1;
-  refreshA4SlotVisuals(); setStatus('Retaking Shot 1 (Left Frame).');
+  refreshSlotVisuals(); setStatus('Pick Shot 1 (Left Frame) again.');
 });
 retakeBtn.addEventListener('click', () => {
   a4SlotCanvases = { 1: null, 2: null }; activeCaptureSlot = 1;
@@ -902,7 +958,11 @@ templateUpload.addEventListener('change', (e) => {
   reader.readAsDataURL(file);
 });
 window.addEventListener('resize', applyNotchCss);
-applySlotStyles(); updatePrintStyle(currentMode); loadTemplate('4r'); startCamera('facing:user');
+
+// Preload both 4R and A4 templates immediately so offline Canon Wi-Fi mode never loses a frame
+applySlotStyles(); updatePrintStyle(currentMode);
+loadTemplate('4r'); loadTemplate('a4');
+enableCanonConnectMode();
 </script>
 </body>
 </html>
