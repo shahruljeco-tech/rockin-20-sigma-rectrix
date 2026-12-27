@@ -1230,4 +1230,144 @@ function handleA4Shot(importedImg) {
     } else { ctx.drawImage(rawImg, 0, 0, cw, ch); }
   }
   try {
-    const newItem = { id: Date.now() + '-' + Math.random().toString(36).slice
+    const newItem = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), dataUrl: compositeCanvas.toDataURL('image/png'), mode: 'a4', ext: 'png', width: cw, height: ch };
+    galleryItems.unshift(newItem); a4SlotCanvases = { 1: null, 2: null }; activeCaptureSlot = 1;
+    setStatus(''); showCapturedView(newItem);
+    if (syncRole === 'host' && syncConns.length) {
+      const previewUrl = makeSyncPreviewDataUrl(compositeCanvas, true, 820);
+      broadcastChunkedImage({ kind: 'final', id: newItem.id, mode: 'a4', width: cw, height: ch }, previewUrl);
+    }
+  } catch (err) {
+    console.error('Export failed:', err); setStatus('Cannot export canvas. Serve files from GitHub Pages.'); captureBtn.disabled = false;
+  }
+}
+
+function openPhotoImport() {
+  if (isCountingDown) return;
+  if (selectedPhotoId) showLiveView();
+  photoImportInput.multiple = (currentMode === 'a4' && activeCaptureSlot === 1);
+  photoImportInput.click();
+}
+async function handleImportedFiles(fileList) {
+  const files = [...fileList].filter(f => f.type && f.type.startsWith('image/'));
+  if (!files.length) return;
+  if (syncRole === 'remote' && syncConns.length) {
+    setStatus('Sending Canon photo to Laptop...');
+    for (const file of files.slice(0, currentMode === 'a4' ? 2 : 1)) {
+      const img = await loadImageFile(file);
+      const c = drawSourceToCanvas(img, Math.min(1800, img.naturalWidth), Math.min(1800, img.naturalWidth) * (img.naturalHeight / img.naturalWidth), false);
+      broadcastChunkedImage({ kind: 'raw-import' }, c.toDataURL('image/jpeg', 0.9));
+    }
+    return;
+  }
+  if (selectedPhotoId) showLiveView();
+  setStatus('Framing photo...');
+  try {
+    if (currentMode === '4r') finalize4R(await loadImageFile(files[0]));
+    else if (files.length >= 2 && activeCaptureSlot === 1) {
+      const img1 = await loadImageFile(files[0]); const img2 = await loadImageFile(files[1]);
+      handleA4Shot(img1); handleA4Shot(img2);
+    } else handleA4Shot(await loadImageFile(files[0]));
+  } catch (err) { console.error(err); setStatus('Could not load the selected photo.'); }
+}
+
+importPhotoBtn.addEventListener('click', openPhotoImport);
+photoImportInput.addEventListener('change', (e) => {
+  if (e.target.files && e.target.files.length) handleImportedFiles(e.target.files);
+  photoImportInput.value = '';
+});
+previewBox.addEventListener('dragover', (e) => { e.preventDefault(); previewBox.classList.add('drag-over'); });
+previewBox.addEventListener('dragleave', () => previewBox.classList.remove('drag-over'));
+previewBox.addEventListener('drop', (e) => {
+  e.preventDefault(); previewBox.classList.remove('drag-over');
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) handleImportedFiles(e.dataTransfer.files);
+});
+window.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.type && i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) handleImportedFiles(files);
+});
+
+function doRedoShot1(fromRemote = false) {
+  if (isCountingDown) return;
+  a4SlotCanvases[1] = null; slotStill1.removeAttribute('src'); activeCaptureSlot = 1;
+  refreshSlotVisuals(); setStatus('Retaking Shot 1 (Left Frame).');
+  if (!fromRemote) broadcastSync({ type: 'cmd', action: 'redoShot1' });
+}
+function doRetake(fromRemote = false) {
+  a4SlotCanvases = { 1: null, 2: null }; activeCaptureSlot = 1;
+  slotStill1.removeAttribute('src'); slotStill2.removeAttribute('src');
+  setStatus(''); showLiveView();
+  if (!fromRemote) broadcastSync({ type: 'cmd', action: 'retake' });
+}
+async function triggerLocalPrint(src) {
+  printCanvas.src = src;
+  try { if (printCanvas.decode) await printCanvas.decode(); } catch (e) {}
+  window.print();
+}
+function broadcastToggles() {
+  broadcastSync({
+    type: 'toggles',
+    mirror: mirrorToggle.checked,
+    guide: guideToggle.checked,
+    stripWhite: stripWhiteToggle.checked,
+    kraftPreview: kraftPreviewToggle.checked
+  });
+}
+
+redoShot1Btn.addEventListener('click', () => doRedoShot1(false));
+retakeBtn.addEventListener('click', () => doRetake(false));
+printBtn.addEventListener('click', () => {
+  if (!photoCapture.src || photoCapture.style.display === 'none') return;
+  if (syncRole === 'remote' && remotePrintOnHostToggle.checked && syncConns.length) {
+    broadcastSync({ type: 'cmd', action: 'print', photoId: selectedPhotoId });
+    setStatus('🖨️ Print command sent to Laptop!');
+    return;
+  }
+  triggerLocalPrint(photoCapture.src);
+});
+downloadBtn.addEventListener('click', () => {
+  if (!photoCapture.src || photoCapture.style.display === 'none') return;
+  const item = galleryItems.find(g => g.id === selectedPhotoId);
+  const a = document.createElement('a'); a.href = photoCapture.src;
+  a.download = `Rockin20-${item ? item.mode.toUpperCase() : currentMode.toUpperCase()}-${Date.now()}.png`; a.click();
+});
+btn4R.addEventListener('click', () => switchMode('4r', false));
+btnA4.addEventListener('click', () => switchMode('a4', false));
+stripWhiteToggle.addEventListener('change', () => { if (currentMode === 'a4' && rawTemplateImages.a4) applyTemplateDisplay('a4'); broadcastToggles(); });
+kraftPreviewToggle.addEventListener('change', () => { updateKraftPreviewClasses(); broadcastToggles(); });
+mirrorToggle.addEventListener('change', () => { video.classList.toggle('no-mirror', !mirrorToggle.checked); broadcastToggles(); });
+guideToggle.addEventListener('change', () => { slotGuide1.classList.toggle('visible', guideToggle.checked); slotGuide2.classList.toggle('visible', guideToggle.checked); broadcastToggles(); });
+editSlot1Btn.addEventListener('click', () => { editingSlot = 's1'; editSlot1Btn.classList.add('active'); editSlot2Btn.classList.remove('active'); applySlotStyles(); });
+editSlot2Btn.addEventListener('click', () => { editingSlot = 's2'; editSlot2Btn.classList.add('active'); editSlot1Btn.classList.remove('active'); applySlotStyles(); });
+['x', 'y', 'w', 'h'].forEach(k => {
+  slotInputs[k].addEventListener('input', () => {
+    const key = (currentMode === 'a4' && editingSlot === 's2') ? 's2' : 's1';
+    slots[currentMode][key][k] = parseFloat(slotInputs[k].value);
+    applySlotStyles(); saveSlots();
+    broadcastSync({ type: 'slots', slots });
+  });
+});
+slotInputs.notch.addEventListener('input', () => {
+  slots.a4.notch = parseFloat(slotInputs.notch.value);
+  applySlotStyles(); saveSlots();
+  broadcastSync({ type: 'slots', slots });
+});
+resetSlotBtn.addEventListener('click', () => {
+  slots[currentMode] = cloneDefaults(currentMode);
+  applySlotStyles(); saveSlots();
+  broadcastSync({ type: 'slots', slots });
+});
+templateUpload.addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { customTemplateSrc[currentMode] = reader.result; loadTemplate(currentMode); setStatus(`Loaded custom ${currentMode.toUpperCase()} frame: ${file.name}`); };
+  reader.readAsDataURL(file);
+});
+window.addEventListener('resize', applyNotchCss);
+
+applySlotStyles(); updatePrintStyle(currentMode);
+loadTemplate('4r'); loadTemplate('a4');
+startCamera('facing:user');
+</script>
+</body>
+</html>
