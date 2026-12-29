@@ -114,9 +114,14 @@
     mask-composite: intersect;
   }
   .photo-slot.waiting-slot { background: rgba(30, 30, 30, 0.25); }
-  .photo-slot video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
-  .photo-slot video.no-mirror { transform: none; }
-  .photo-slot .slot-still { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .feed-wrap { position: absolute; inset: 0; overflow: hidden; z-index: 1; transform-origin: center center; }
+  .feed-wrap.mirrored { transform: scaleX(-1); }
+  .feed-wrap video,
+  .feed-wrap #nikonLive {
+    position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+    max-width: none; max-height: none; object-fit: cover; display: block;
+  }
+  .photo-slot .slot-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; z-index: 1; }
   .slot-badge {
     position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 10px;
     font-family: 'Teko', sans-serif; font-size: 1.7rem; line-height: 1.1; letter-spacing: 1px;
@@ -193,8 +198,9 @@
   .slot-switcher { display: flex; gap: 6px; margin-bottom: 4px; }
   .slot-tab { flex: 1; font-family: 'Special Elite', monospace; font-size: 0.72rem; padding: 5px 6px; border: 2px solid var(--rock-black); background: #fff; color: var(--rock-black); cursor: pointer; font-weight: bold; border-radius: 3px; }
   .slot-tab.active { background: var(--rock-black); color: var(--rock-yellow); }
-  .slider-row { display: grid; grid-template-columns: 74px 1fr 44px; align-items: center; gap: 6px; font-size: 0.76rem; }
+  .slider-row { display: grid; grid-template-columns: 74px 1fr 48px; align-items: center; gap: 6px; font-size: 0.76rem; }
   .slider-row input[type="range"] { width: 100%; accent-color: var(--rock-red); }
+  .sub-divider { border-top: 1px dashed #666; margin: 4px 0; padding-top: 6px; font-weight: bold; font-size: 0.72rem; }
   .small-btn { font-family: 'Special Elite', monospace; font-size: 0.72rem; padding: 5px 8px; border: 2px solid var(--rock-black); background: #fff; color: var(--rock-black); cursor: pointer; border-radius: 3px; font-weight: bold; }
   .small-btn:hover { background: var(--rock-yellow); }
   .small-btn.primary { background: #1d4ed8; color: #fff; }
@@ -206,7 +212,7 @@
   .countdown-overlay.active { opacity: 1; }
   .countdown-label { font-family: 'Teko', sans-serif; font-size: 2rem; color: #fff; letter-spacing: 2px; }
   .countdown-text { font-family: 'Teko', sans-serif; font-size: 8rem; line-height: 0.9; color: var(--rock-yellow); text-shadow: 0 0 30px rgba(0,0,0,1), 0 0 10px var(--rock-red); }
-  .flash-effect { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 20; pointer-events: none; }
+  .flash-effect { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 25; pointer-events: none; }
   .flash-effect.trigger { animation: flashAnim 0.45s ease-out; }
   @keyframes flashAnim { 0% { opacity: 1; } 100% { opacity: 0; } }
   .gallery-box { border-top: 2px solid var(--rock-black); padding-top: 10px; flex: 1; display: flex; flex-direction: column; }
@@ -255,7 +261,10 @@
   <div class="booth-container">
     <div class="preview-box" id="previewBox">
       <div class="photo-slot" id="photoSlot1">
-        <video id="videoFeed" autoplay playsinline muted></video>
+        <div class="feed-wrap" id="feedWrap">
+          <video id="videoFeed" autoplay playsinline muted></video>
+          <img id="nikonLive" alt="Nikon Live View" style="display:none;">
+        </div>
         <img class="slot-still" id="slotStill1" alt="Shot 1">
         <div class="slot-badge" id="slotBadge1">READY</div>
         <div class="slot-active-ring" id="slotRing1"></div>
@@ -294,7 +303,6 @@
       <button type="button" class="tab-btn" id="btnA4">📰 A4 Newspaper (2 Photos — Kraft)</button>
     </div>
 
-    <!-- Laptop <-> iPad Live Control -->
     <div class="sync-box">
       <strong>🔗 Laptop ↔ iPad Live Sync</strong>
       <div class="cam-row">
@@ -312,7 +320,7 @@
         <input type="checkbox" id="remotePrintOnHostToggle" checked>
       </label>
       <div class="cam-hint">
-        Laptop: click <b>Host</b> (with Canon EOS Webcam Utility or webcam). iPad: enter same Room & tap <b>Join</b> to live-view & control together.
+        Laptop: click <b>Host</b>. iPad: enter same Room & tap <b>Join</b> to live-view & control together.
       </div>
     </div>
 
@@ -322,9 +330,10 @@
         <select id="cameraSelect" class="cam-select">
           <option value="facing:user">🎥 Default / Front Camera</option>
           <option value="facing:environment">📷 Rear Camera</option>
+          <option value="nikon:usb">📷 Nikon D5300 (USB / digiCamControl)</option>
           <option value="canon:connect">📷 Canon Camera Connect (Photos)</option>
         </select>
-        <button type="button" class="small-btn" id="refreshCamsBtn" title="Scan USB / EOS Webcam Utility">↻</button>
+        <button type="button" class="small-btn" id="refreshCamsBtn" title="Scan USB / Webcam">↻</button>
       </div>
       <div class="cam-row">
         <button type="button" class="small-btn" id="flipCamBtn" style="flex:1;">⇄ Flip Front / Rear</button>
@@ -337,6 +346,7 @@
       <label><span>Preview on Kraft (Screen Only)</span><input type="checkbox" id="kraftPreviewToggle" checked></label>
     </div>
     <div class="control-group">
+      <label><span>Auto-Save PNG after Capture</span><input type="checkbox" id="autoSaveToggle" checked></label>
       <label><span>Load Custom PNG Frame</span><input type="file" id="templateUpload" accept="image/png" style="max-width:155px; font-size:0.7rem;"></label>
       <label><span>Mirror Live Preview</span><input type="checkbox" id="mirrorToggle" checked></label>
       <label><span>Show Alignment Guide</span><input type="checkbox" id="guideToggle"></label>
@@ -352,7 +362,16 @@
       <div class="slider-row"><span>Width %</span><input type="range" id="slotW" min="10" max="100" step="0.1"><span id="slotWVal"></span></div>
       <div class="slider-row"><span>Height %</span><input type="range" id="slotH" min="10" max="100" step="0.1"><span id="slotHVal"></span></div>
       <div class="slider-row" id="notchRow" style="display:none;"><span>Notch %</span><input type="range" id="slotNotch" min="0" max="8" step="0.1"><span id="slotNotchVal"></span></div>
-      <button type="button" class="small-btn" id="resetSlotBtn" style="margin-top:4px; align-self:flex-start;">Reset Default Cutout</button>
+
+      <div class="sub-divider">Camera Feed Fit (Auto-Crop Black Bars)</div>
+      <label><span>Auto-Crop Black Bars</span><input type="checkbox" id="autoCropToggle" checked></label>
+      <div class="slider-row"><span>Zoom</span><input type="range" id="feedZoom" min="1" max="2.5" step="0.02"><span id="feedZoomVal"></span></div>
+      <div class="slider-row"><span>Pan X</span><input type="range" id="feedPanX" min="-1" max="1" step="0.02"><span id="feedPanXVal"></span></div>
+      <div class="slider-row"><span>Pan Y</span><input type="range" id="feedPanY" min="-1" max="1" step="0.02"><span id="feedPanYVal"></span></div>
+      <div class="cam-row" style="margin-top:4px;">
+        <button type="button" class="small-btn" id="rescanCropBtn" style="flex:1;">↻ Re-Scan Bars</button>
+        <button type="button" class="small-btn" id="resetSlotBtn" style="flex:1;">Reset Alignment</button>
+      </div>
     </details>
     <div class="gallery-box">
       <h2>
@@ -367,20 +386,23 @@
 <img id="printCanvas" alt="Print Output">
 <script>
 const DEFAULT_SLOTS = {
-  '4r': { s1: { x: 11.2, y: 31.2, w: 44.4, h: 50.2 }, notch: 0 },
+  '4r': { s1: { x: 9.8, y: 29.5, w: 46.2, h: 55.5 }, notch: 0 },
   'a4': { s1: { x: 4.8, y: 32.8, w: 43.6, h: 44.1 }, s2: { x: 51.6, y: 32.8, w: 43.6, h: 44.1 }, notch: 2.2 }
 };
+const DEFAULT_FEED_FIT = { zoom: 1.0, panX: 0, panY: 0, autoCrop: true };
 const DEFAULT_TEMPLATES = {
   '4r': '4R_Template_Rockin_Camera.png',
   'a4': 'A4_Template_Rockin_Camera.png'
 };
-const STORAGE_KEY = 'rockin20_slots_v2';
+const STORAGE_KEY = 'rockin20_slots_v3';
+const FEED_KEY = 'rockin20_feed_v1';
+const NIKON_BRIDGE = 'http://127.0.0.1:8000';
 const PEER_CONFIG = {
   config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
 };
 const $ = (id) => document.getElementById(id);
 
-const video = $('videoFeed'), previewBox = $('previewBox');
+const feedWrap = $('feedWrap'), nikonLive = $('nikonLive'), video = $('videoFeed'), previewBox = $('previewBox');
 const photoSlot1 = $('photoSlot1'), photoSlot2 = $('photoSlot2');
 const slotStill1 = $('slotStill1'), slotStill2 = $('slotStill2');
 const slotBadge1 = $('slotBadge1'), slotBadge2 = $('slotBadge2');
@@ -399,14 +421,18 @@ const disconnectSyncBtn = $('disconnectSyncBtn'), syncConnectBtns = $('syncConne
 const remotePrintOnHostWrap = $('remotePrintOnHostWrap'), remotePrintOnHostToggle = $('remotePrintOnHostToggle');
 const camBox = $('camBox'), cameraSelect = $('cameraSelect'), refreshCamsBtn = $('refreshCamsBtn'), canonModeBtn = $('canonModeBtn'), flipCamBtn = $('flipCamBtn');
 const a4KraftOptions = $('a4KraftOptions'), stripWhiteToggle = $('stripWhiteToggle'), kraftPreviewToggle = $('kraftPreviewToggle');
-const templateUpload = $('templateUpload'), mirrorToggle = $('mirrorToggle'), guideToggle = $('guideToggle');
+const autoSaveToggle = $('autoSaveToggle'), templateUpload = $('templateUpload'), mirrorToggle = $('mirrorToggle'), guideToggle = $('guideToggle');
 const a4SlotSwitcher = $('a4SlotSwitcher'), editSlot1Btn = $('editSlot1Btn'), editSlot2Btn = $('editSlot2Btn');
 const notchRow = $('notchRow'), resetSlotBtn = $('resetSlotBtn'), dynamicPrintStyle = $('dynamicPrintStyle');
+const autoCropToggle = $('autoCropToggle'), rescanCropBtn = $('rescanCropBtn');
+const feedZoom = $('feedZoom'), feedPanX = $('feedPanX'), feedPanY = $('feedPanY');
+const feedZoomVal = $('feedZoomVal'), feedPanXVal = $('feedPanXVal'), feedPanYVal = $('feedPanYVal');
 const slotInputs = { x: $('slotX'), y: $('slotY'), w: $('slotW'), h: $('slotH'), notch: $('slotNotch') };
 const slotVals = { x: $('slotXVal'), y: $('slotYVal'), w: $('slotWVal'), h: $('slotHVal'), notch: $('slotNotchVal') };
 
-let currentMode = '4r', editingSlot = 's1', activeCaptureSlot = 1, isCountingDown = false;
-let slots = loadSlots(), galleryItems = [], selectedPhotoId = null;
+let currentMode = '4r', editingSlot = 's1', activeCaptureSlot = 1, isCountingDown = false, isCapturingNikon = false;
+let slots = loadSlots(), feedFit = loadFeedFit(), galleryItems = [], selectedPhotoId = null;
+let detectedCrop = { x0: 0, y0: 0, x1: 1, y1: 1 };
 let activeStream = null, activeFacing = 'user', cameraSourceMode = 'live';
 const customTemplateSrc = { '4r': null, 'a4': null };
 const rawTemplateImages = { '4r': null, 'a4': null };
@@ -414,12 +440,12 @@ const templateDimensions = { '4r': { width: 1600, height: 900 }, 'a4': { width: 
 let a4StrippedCanvas = null, a4StrippedDataUrl = null, a4StrippedKey = '';
 let a4SlotCanvases = { 1: null, 2: null };
 
-/* === Live Sync State (WebRTC via PeerJS) === */
-let syncRole = 'none'; // 'none' | 'host' | 'remote'
-let peer = null;
-let syncConns = [];
-let mediaCalls = {};
-let chunkBuffers = {};
+let syncRole = 'none', peer = null, syncConns = [], mediaCalls = {}, chunkBuffers = {};
+let nikonTimer = null, nikonPending = null, nikonPaused = false, nikonGeneration = 0, nikonUrl = null, nikonStreamCanvas = null;
+
+const cropCanvas = document.createElement('canvas');
+cropCanvas.width = 160; cropCanvas.height = 120;
+const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
 
 function cloneDefaults(mode) { return JSON.parse(JSON.stringify(DEFAULT_SLOTS[mode])); }
 function loadSlots() {
@@ -433,12 +459,129 @@ function loadSlots() {
         notch: saved['a4'] && typeof saved['a4'].notch === 'number' ? saved['a4'].notch : DEFAULT_SLOTS['a4'].notch
       }
     };
-  } catch (e) {
-    return { '4r': cloneDefaults('4r'), 'a4': cloneDefaults('a4') };
-  }
+  } catch (e) { return { '4r': cloneDefaults('4r'), 'a4': cloneDefaults('a4') }; }
 }
 function saveSlots() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(slots)); } catch (e) {} }
+function loadFeedFit() {
+  try {
+    return { ...DEFAULT_FEED_FIT, ...JSON.parse(localStorage.getItem(FEED_KEY) || '{}') };
+  } catch (e) { return { ...DEFAULT_FEED_FIT }; }
+}
+function saveFeedFit() { try { localStorage.setItem(FEED_KEY, JSON.stringify(feedFit)); } catch (e) {} }
+function syncFeedControlsUI() {
+  autoCropToggle.checked = !!feedFit.autoCrop;
+  feedZoom.value = feedFit.zoom; feedZoomVal.textContent = Number(feedFit.zoom).toFixed(2) + 'x';
+  feedPanX.value = feedFit.panX; feedPanXVal.textContent = Math.round(feedFit.panX * 100) + '%';
+  feedPanY.value = feedFit.panY; feedPanYVal.textContent = Math.round(feedFit.panY * 100) + '%';
+}
 function setStatus(msg) { statusBanner.textContent = msg; }
+function triggerFlash() {
+  flash.classList.remove('trigger');
+  void flash.offsetWidth;
+  flash.classList.add('trigger');
+  setTimeout(() => flash.classList.remove('trigger'), 500);
+}
+function saveItemToDisk(item) {
+  if (!item || !item.dataUrl) return;
+  const a = document.createElement('a');
+  a.href = item.dataUrl;
+  a.download = `Rockin20-${item.mode.toUpperCase()}-${Date.now()}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* === Auto-Detect Baked-In Black Bars (fixes Nikon Webcam Utility padding) === */
+function getActiveFeedElement() {
+  if (cameraSourceMode === 'canon') return null;
+  if (cameraSourceMode === 'nikon' && syncRole !== 'remote') {
+    return (nikonLive.complete && nikonLive.naturalWidth > 0) ? nikonLive : null;
+  }
+  return (video.videoWidth > 0 && video.videoHeight > 0) ? video : null;
+}
+function detectBlackBars(el) {
+  if (!feedFit.autoCrop) return { x0: 0, y0: 0, x1: 1, y1: 1 };
+  const vw = el.videoWidth || el.naturalWidth || 0;
+  const vh = el.videoHeight || el.naturalHeight || 0;
+  if (!vw || !vh) return detectedCrop;
+  const cw = 160, ch = Math.max(40, Math.round(160 * (vh / vw)));
+  if (cropCanvas.width !== cw || cropCanvas.height !== ch) { cropCanvas.width = cw; cropCanvas.height = ch; }
+  try {
+    cropCtx.drawImage(el, 0, 0, cw, ch);
+    const d = cropCtx.getImageData(0, 0, cw, ch).data;
+    const isBlackRow = (y) => {
+      let bright = 0, sum = 0; const pad = 2, count = cw - pad * 2;
+      for (let x = pad; x < cw - pad; x++) {
+        const i = (y * cw + x) * 4;
+        if (Math.max(d[i], d[i + 1], d[i + 2]) > 26) bright++;
+        sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+      }
+      return (bright / count) < 0.015 && (sum / count) < 11;
+    };
+    const isBlackCol = (x) => {
+      let bright = 0, sum = 0; const pad = 2, count = ch - pad * 2;
+      for (let y = pad; y < ch - pad; y++) {
+        const i = (y * cw + x) * 4;
+        if (Math.max(d[i], d[i + 1], d[i + 2]) > 26) bright++;
+        sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+      }
+      return (bright / count) < 0.015 && (sum / count) < 11;
+    };
+    let top = 0, bottom = ch - 1, left = 0, right = cw - 1;
+    const maxTop = Math.floor(ch * 0.42), maxSide = Math.floor(cw * 0.42);
+    while (top < maxTop && isBlackRow(top)) top++;
+    while (bottom > ch - 1 - maxTop && isBlackRow(bottom)) bottom--;
+    while (left < maxSide && isBlackCol(left)) left++;
+    while (right > cw - 1 - maxSide && isBlackCol(right)) right--;
+
+    const x0 = left > 1 ? Math.min(0.45, (left + 1) / cw) : 0;
+    const x1 = right < cw - 2 ? Math.max(0.55, (right - 1) / cw) : 1;
+    const y0 = top > 1 ? Math.min(0.45, (top + 1) / ch) : 0;
+    const y1 = bottom < ch - 2 ? Math.max(0.55, (bottom - 1) / ch) : 1;
+    if ((x1 - x0) < 0.25 || (y1 - y0) < 0.25) return detectedCrop;
+    return { x0, y0, x1, y1 };
+  } catch (e) {
+    return detectedCrop;
+  }
+}
+function applyFeedTransform() {
+  feedWrap.classList.toggle('mirrored', mirrorToggle.checked);
+  const el = getActiveFeedElement();
+  const targetSlot = (currentMode === 'a4' && activeCaptureSlot === 2) ? photoSlot2 : photoSlot1;
+  const sw = targetSlot.clientWidth, sh = targetSlot.clientHeight;
+  if (!el || !sw || !sh) return;
+  const vw = el.videoWidth || el.naturalWidth;
+  const vh = el.videoHeight || el.naturalHeight;
+  const crop = feedFit.autoCrop ? detectedCrop : { x0: 0, y0: 0, x1: 1, y1: 1 };
+  const cw = Math.max(1, (crop.x1 - crop.x0) * vw);
+  const ch = Math.max(1, (crop.y1 - crop.y0) * vh);
+  const cx = (crop.x0 + crop.x1) / 2, cy = (crop.y0 + crop.y1) / 2;
+  const zoom = Math.max(1, feedFit.zoom || 1);
+  const scale = Math.max(sw / cw, sh / ch) * zoom;
+  const rw = vw * scale, rh = vh * scale;
+  const ox = Math.max(0, cw * scale - sw), oy = Math.max(0, ch * scale - sh);
+  el.style.objectFit = 'fill';
+  el.style.width = rw + 'px';
+  el.style.height = rh + 'px';
+  el.style.left = ((sw / 2) - (cx * rw) - ((feedFit.panX || 0) * (ox / 2))) + 'px';
+  el.style.top = ((sh / 2) - (cy * rh) - ((feedFit.panY || 0) * (oy / 2))) + 'px';
+}
+function maybeUpdateCrop(force = false) {
+  if (!feedFit.autoCrop) {
+    if (detectedCrop.x0 !== 0 || detectedCrop.y0 !== 0 || detectedCrop.x1 !== 1 || detectedCrop.y1 !== 1) {
+      detectedCrop = { x0: 0, y0: 0, x1: 1, y1: 1 };
+    }
+    applyFeedTransform();
+    return;
+  }
+  const src = getActiveFeedElement();
+  if (!src) return;
+  const next = detectBlackBars(src);
+  const diff = Math.max(
+    Math.abs(next.x0 - detectedCrop.x0), Math.abs(next.y0 - detectedCrop.y0),
+    Math.abs(next.x1 - detectedCrop.x1), Math.abs(next.y1 - detectedCrop.y1)
+  );
+  if (force || diff > 0.015) { detectedCrop = next; applyFeedTransform(); }
+}
+setInterval(() => { if (!selectedPhotoId && !isCountingDown) maybeUpdateCrop(false); }, 450);
 
 function updatePrintStyle(mode) {
   if (mode === 'a4') {
@@ -459,8 +602,7 @@ function updateKraftPreviewClasses() {
 function setPreviewAspectRatio(mode) {
   const dims = templateDimensions[mode];
   previewBox.style.aspectRatio = (dims && dims.width > 0 && dims.height > 0)
-    ? `${dims.width} / ${dims.height}`
-    : (mode === 'a4' ? '210 / 297' : '16 / 9');
+    ? `${dims.width} / ${dims.height}` : (mode === 'a4' ? '210 / 297' : '16 / 9');
 }
 function applyNotchCss() {
   if (currentMode === 'a4' && slots.a4.notch > 0) {
@@ -490,14 +632,101 @@ function applySlotStyles() {
   slotInputs.notch.value = slots.a4.notch;
   slotVals.notch.textContent = Number(slots.a4.notch).toFixed(1) + '%';
   applyNotchCss();
+  requestAnimationFrame(applyFeedTransform);
 }
+
+/* === Nikon D5300 Bridge Live View + Shutter === */
+function stopNikonPolling() {
+  nikonGeneration++; clearTimeout(nikonTimer); nikonTimer = null;
+  if (nikonPending) { try { nikonPending.abort(); } catch (e) {} nikonPending = null; }
+}
+function updateNikonPolling() {
+  const enabled = cameraSourceMode === 'nikon' && syncRole !== 'remote' && !selectedPhotoId && !nikonPaused;
+  nikonLive.style.display = enabled ? 'block' : 'none';
+  if (!enabled) { stopNikonPolling(); return; }
+  if (nikonTimer !== null || nikonPending) return;
+  const generation = nikonGeneration;
+  async function frame() {
+    nikonTimer = null; if (generation !== nikonGeneration) return;
+    const controller = new AbortController(); nikonPending = controller;
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const started = performance.now();
+    try {
+      const r = await fetch(NIKON_BRIDGE + '/liveview.jpg?t=' + Date.now(), { cache: 'no-store', signal: controller.signal });
+      if (!r.ok) throw new Error('Live View HTTP ' + r.status);
+      const blob = await r.blob(); if (generation !== nikonGeneration) return;
+      const url = URL.createObjectURL(blob);
+      const img = new Image(); img.src = url;
+      try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); throw e; }
+      if (generation !== nikonGeneration) { URL.revokeObjectURL(url); return; }
+      nikonLive.src = url; if (nikonUrl) URL.revokeObjectURL(nikonUrl); nikonUrl = url;
+      maybeUpdateCrop(false); applyFeedTransform();
+      if (nikonStreamCanvas) {
+        nikonStreamCanvas.getContext('2d').drawImage(img, 0, 0, nikonStreamCanvas.width, nikonStreamCanvas.height);
+      }
+      if (statusBanner.textContent.startsWith('Nikon Live View:')) setStatus('Nikon D5300 Live View ready.');
+    } catch (e) {
+      if (generation === nikonGeneration) setStatus('Nikon Live View: check digiCamControl and bridge at ' + NIKON_BRIDGE);
+    } finally {
+      clearTimeout(timeout);
+      if (nikonPending === controller) nikonPending = null;
+      if (generation === nikonGeneration) nikonTimer = setTimeout(frame, Math.max(0, 200 - (performance.now() - started)));
+      else updateNikonPolling();
+    }
+  }
+  nikonTimer = setTimeout(frame, 0);
+}
+function loadImageBlob(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+    img.src = url;
+  });
+}
+async function captureFromNikon() {
+  if (isCapturingNikon) return;
+  isCapturingNikon = true; captureBtn.disabled = true; nikonPaused = true; stopNikonPolling();
+  setStatus('📸 Firing Nikon D5300 shutter...');
+  const tryEndpoint = async (url, method) => {
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(url, { method, cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) return null;
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (ct.startsWith('image/')) return await loadImageBlob(await res.blob());
+      return null;
+    } catch (e) { return null; }
+    finally { clearTimeout(timer); }
+  };
+  try {
+    let capturedImg = await tryEndpoint(NIKON_BRIDGE + '/capture?t=' + Date.now(), 'POST');
+    if (!capturedImg) capturedImg = await tryEndpoint(NIKON_BRIDGE + '/capture?t=' + Date.now(), 'GET');
+    let usedFallback = false;
+    if (!capturedImg && nikonLive.complete && nikonLive.naturalWidth > 0) { capturedImg = nikonLive; usedFallback = true; }
+    if (!capturedImg) {
+      setStatus('Nikon capture failed — check digiCamControl and bridge at ' + NIKON_BRIDGE);
+      captureBtn.disabled = false; return;
+    }
+    const applyMirror = usedFallback && mirrorToggle.checked;
+    if (currentMode === '4r') finalize4R(capturedImg, applyMirror, usedFallback);
+    else handleA4Shot(capturedImg, applyMirror, usedFallback);
+    if (usedFallback) setStatus('Saved Nikon Live View frame (bridge /capture did not return a file).');
+  } finally {
+    isCapturingNikon = false; nikonPaused = false; updateNikonPolling();
+  }
+}
+
 function moveVideoToSlot(slotNum) {
   const target = slotNum === 2 ? photoSlot2 : photoSlot1;
-  if (video.parentElement !== target) {
-    target.prepend(video);
+  if (feedWrap.parentElement !== target) {
+    target.prepend(feedWrap);
     if (video.srcObject) video.play().catch(() => {});
   }
+  updateNikonPolling();
   video.style.display = (cameraSourceMode === 'live' || (syncRole === 'remote' && video.srcObject)) ? 'block' : 'none';
+  requestAnimationFrame(applyFeedTransform);
 }
 function refreshSlotVisuals() {
   const isCanon = cameraSourceMode === 'canon';
@@ -508,63 +737,31 @@ function refreshSlotVisuals() {
     photoSlot2.style.display = 'none';
     slotStill1.style.display = 'none'; slotStill2.style.display = 'none';
     slotBadge2.classList.remove('visible');
-    slotRing1.classList.toggle('visible', isCanon);
-    slotRing2.classList.remove('visible');
-    photoSlot1.classList.remove('waiting-slot');
-    moveVideoToSlot(1);
-    if (isCanon) {
-      slotBadge1.textContent = 'CANON READY — TAP PICK PHOTO';
-      slotBadge1.classList.add('visible');
-      captureBtn.textContent = '📷 Pick Canon Photo';
-    } else if (syncRole === 'remote' && !video.srcObject) {
-      slotBadge1.textContent = 'WAITING FOR LAPTOP CAMERA...';
-      slotBadge1.classList.add('visible');
-      captureBtn.textContent = '📸 Take Photo';
-    } else {
-      slotBadge1.classList.remove('visible');
-      captureBtn.textContent = '📸 Take Photo';
-      importPhotoBtn.textContent = '📶 Import Canon / Photos';
-    }
-    redoShot1Btn.style.display = 'none';
-    return;
+    slotRing1.classList.toggle('visible', isCanon); slotRing2.classList.remove('visible');
+    photoSlot1.classList.remove('waiting-slot'); moveVideoToSlot(1);
+    if (isCanon) { slotBadge1.textContent = 'CANON READY — TAP PICK PHOTO'; slotBadge1.classList.add('visible'); captureBtn.textContent = '📷 Pick Canon Photo'; }
+    else if (syncRole === 'remote' && !video.srcObject) { slotBadge1.textContent = 'WAITING FOR LAPTOP CAMERA...'; slotBadge1.classList.add('visible'); captureBtn.textContent = '📸 Take Photo'; }
+    else { slotBadge1.classList.remove('visible'); captureBtn.textContent = '📸 Take Photo'; importPhotoBtn.textContent = '📶 Import Canon / Photos'; }
+    redoShot1Btn.style.display = 'none'; return;
   }
 
   photoSlot2.style.display = 'block';
   if (activeCaptureSlot === 1) {
-    moveVideoToSlot(1);
-    slotStill1.style.display = 'none';
+    moveVideoToSlot(1); slotStill1.style.display = 'none';
     photoSlot1.classList.remove('waiting-slot'); slotRing1.classList.add('visible');
     photoSlot2.classList.add('waiting-slot'); slotRing2.classList.remove('visible');
-    if (isCanon) {
-      slotBadge1.textContent = 'SHOT 1 (OR PICK 2 AT ONCE)';
-      slotBadge1.classList.add('visible');
-      captureBtn.textContent = '📷 Pick 1–2 Canon Photos';
-    } else {
-      slotBadge1.classList.remove('visible');
-      captureBtn.textContent = '📸 Take Shot 1 / 2';
-      importPhotoBtn.textContent = '📶 Import 1–2 Photos';
-    }
-    if (a4SlotCanvases[2]) {
-      slotStill2.style.display = 'block'; slotBadge2.classList.remove('visible');
-    } else {
-      slotStill2.style.display = 'none'; slotBadge2.textContent = 'SHOT 2 NEXT'; slotBadge2.classList.add('visible');
-    }
+    if (isCanon) { slotBadge1.textContent = 'SHOT 1 (OR PICK 2 AT ONCE)'; slotBadge1.classList.add('visible'); captureBtn.textContent = '📷 Pick 1–2 Canon Photos'; }
+    else { slotBadge1.classList.remove('visible'); captureBtn.textContent = '📸 Take Shot 1 / 2'; importPhotoBtn.textContent = '📶 Import 1–2 Photos'; }
+    if (a4SlotCanvases[2]) { slotStill2.style.display = 'block'; slotBadge2.classList.remove('visible'); }
+    else { slotStill2.style.display = 'none'; slotBadge2.textContent = 'SHOT 2 NEXT'; slotBadge2.classList.add('visible'); }
     redoShot1Btn.style.display = 'none';
   } else {
     if (a4SlotCanvases[1] || slotStill1.getAttribute('src')) { slotStill1.style.display = 'block'; slotBadge1.classList.remove('visible'); }
     photoSlot1.classList.remove('waiting-slot'); slotRing1.classList.remove('visible');
-    moveVideoToSlot(2);
-    slotStill2.style.display = 'none';
+    moveVideoToSlot(2); slotStill2.style.display = 'none';
     photoSlot2.classList.remove('waiting-slot'); slotRing2.classList.add('visible');
-    if (isCanon) {
-      slotBadge2.textContent = 'TAP PICK SHOT 2 (CANON)';
-      slotBadge2.classList.add('visible');
-      captureBtn.textContent = '📷 Pick Shot 2 (Canon)';
-    } else {
-      slotBadge2.classList.remove('visible');
-      captureBtn.textContent = '📸 Take Shot 2 / 2';
-      importPhotoBtn.textContent = '📶 Import Shot 2 / 2';
-    }
+    if (isCanon) { slotBadge2.textContent = 'TAP PICK SHOT 2 (CANON)'; slotBadge2.classList.add('visible'); captureBtn.textContent = '📷 Pick Shot 2 (Canon)'; }
+    else { slotBadge2.classList.remove('visible'); captureBtn.textContent = '📸 Take Shot 2 / 2'; importPhotoBtn.textContent = '📶 Import Shot 2 / 2'; }
     redoShot1Btn.style.display = 'inline-flex';
   }
 }
@@ -585,10 +782,7 @@ function buildStrippedA4Canvas(img, sourceKey) {
     ctx.putImageData(imgData, 0, 0);
     a4StrippedCanvas = c; a4StrippedDataUrl = c.toDataURL('image/png'); a4StrippedKey = sourceKey;
     return c;
-  } catch (err) {
-    console.warn('White removal skipped:', err);
-    return null;
-  }
+  } catch (err) { console.warn('White removal skipped:', err); return null; }
 }
 function applyTemplateDisplay(mode) {
   const rawImg = rawTemplateImages[mode]; if (!rawImg) return;
@@ -598,9 +792,7 @@ function applyTemplateDisplay(mode) {
     const key = customTemplateSrc.a4 || DEFAULT_TEMPLATES.a4;
     const stripped = buildStrippedA4Canvas(rawImg, key);
     templateOverlay.src = (stripped && a4StrippedDataUrl) ? a4StrippedDataUrl : rawImg.src;
-  } else {
-    templateOverlay.src = rawImg.src;
-  }
+  } else templateOverlay.src = rawImg.src;
   templateOverlay.style.display = selectedPhotoId ? 'none' : 'block';
   applySlotStyles();
 }
@@ -617,15 +809,12 @@ function loadTemplate(mode) {
     if (currentMode === mode) applyTemplateDisplay(mode);
   };
   img.onerror = () => {
-    if (currentMode === mode) {
-      templateOverlay.style.display = 'none';
-      setStatus(`Template "${src}" not found. Check exact filename or load custom PNG.`);
-    }
+    if (currentMode === mode) { templateOverlay.style.display = 'none'; setStatus(`Template "${src}" not found. Check exact filename or load custom PNG.`); }
   };
   img.src = src;
 }
 function switchMode(mode, fromRemote = false) {
-  if (isCountingDown) return;
+  if (isCountingDown || isCapturingNikon) return;
   currentMode = mode; editingSlot = 's1';
   editSlot1Btn.classList.add('active'); editSlot2Btn.classList.remove('active');
   btn4R.classList.toggle('active', mode === '4r'); btnA4.classList.toggle('active', mode === 'a4');
@@ -647,11 +836,11 @@ function showLiveView() {
   applySlotStyles(); refreshSlotVisuals();
   captureBtn.style.display = 'inline-flex'; captureBtn.disabled = false;
   retakeBtn.style.display = 'none'; downloadBtn.style.display = 'none'; deleteCurrentBtn.style.display = 'none';
-  printBtn.disabled = true;
-  updateKraftPreviewClasses();
+  printBtn.disabled = true; updateKraftPreviewClasses(); updateNikonPolling();
+  requestAnimationFrame(() => maybeUpdateCrop(true));
 }
 function showCapturedView(item) {
-  selectedPhotoId = item.id;
+  selectedPhotoId = item.id; updateNikonPolling();
   previewBox.style.aspectRatio = `${item.width} / ${item.height}`;
   updatePrintStyle(item.mode);
   photoCapture.src = item.dataUrl; photoCapture.style.display = 'block';
@@ -676,10 +865,7 @@ function renderGallery() {
     card.className = 'gallery-item' + (item.mode === 'a4' ? ' a4-item' : '') + (item.mode === 'a4' && showKraft ? ' kraft-preview' : '') + (item.id === selectedPhotoId ? ' selected' : '');
     const img = document.createElement('img');
     img.src = item.dataUrl; img.className = 'gallery-thumb' + (item.mode === 'a4' ? ' a4-thumb' : ''); img.alt = 'Saved event photo';
-    img.addEventListener('click', () => {
-      showCapturedView(item);
-      broadcastSync({ type: 'selectPhoto', id: item.id });
-    });
+    img.addEventListener('click', () => { showCapturedView(item); broadcastSync({ type: 'selectPhoto', id: item.id }); });
     const delBtn = document.createElement('button');
     delBtn.type = 'button'; delBtn.className = 'gallery-del-btn'; delBtn.title = 'Delete photo'; delBtn.textContent = '×';
     delBtn.addEventListener('click', (e) => { e.stopPropagation(); deletePhoto(item.id); });
@@ -704,90 +890,55 @@ function setSyncBadge(text, stateClass) {
   syncStatusBadge.className = 'sync-badge' + (stateClass ? ' ' + stateClass : '');
 }
 function broadcastSync(payload, excludeConn = null) {
-  syncConns.forEach(c => {
-    if (c && c.open && c !== excludeConn) {
-      try { c.send(payload); } catch (e) {}
-    }
-  });
+  syncConns.forEach(c => { if (c && c.open && c !== excludeConn) { try { c.send(payload); } catch (e) {} } });
 }
 function sendChunkedImage(conn, meta, dataUrl) {
   if (!conn || !conn.open) return;
-  const CHUNK_SIZE = 48000;
-  const transferId = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  const CHUNK_SIZE = 48000, transferId = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
   const total = Math.ceil(dataUrl.length / CHUNK_SIZE);
   conn.send({ type: 'chunk-start', transferId, total, meta });
-  for (let i = 0; i < total; i++) {
-    conn.send({ type: 'chunk-data', transferId, index: i, data: dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) });
-  }
+  for (let i = 0; i < total; i++) conn.send({ type: 'chunk-data', transferId, index: i, data: dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE) });
   conn.send({ type: 'chunk-end', transferId });
 }
-function broadcastChunkedImage(meta, dataUrl) {
-  syncConns.forEach(c => { if (c && c.open) sendChunkedImage(c, meta, dataUrl); });
-}
+function broadcastChunkedImage(meta, dataUrl) { syncConns.forEach(c => { if (c && c.open) sendChunkedImage(c, meta, dataUrl); }); }
 function makeSyncPreviewDataUrl(sourceCanvas, isTransparentPng, maxW = 900) {
-  const sw = sourceCanvas.width, sh = sourceCanvas.height;
-  const scale = Math.min(1, maxW / sw);
-  const c = document.createElement('canvas');
-  c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+  const sw = sourceCanvas.width, sh = sourceCanvas.height, scale = Math.min(1, maxW / sw);
+  const c = document.createElement('canvas'); c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
   c.getContext('2d').drawImage(sourceCanvas, 0, 0, c.width, c.height);
   return isTransparentPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.86);
 }
 function buildStatePacket() {
   return {
-    type: 'state',
-    mode: currentMode,
-    slots,
-    activeCaptureSlot,
-    cameraSourceMode,
-    mirror: mirrorToggle.checked,
-    guide: guideToggle.checked,
-    stripWhite: stripWhiteToggle.checked,
-    kraftPreview: kraftPreviewToggle.checked
+    type: 'state', mode: currentMode, slots, feedFit, activeCaptureSlot,
+    cameraSourceMode: cameraSourceMode === 'nikon' ? 'live' : cameraSourceMode,
+    mirror: mirrorToggle.checked, guide: guideToggle.checked,
+    stripWhite: stripWhiteToggle.checked, kraftPreview: kraftPreviewToggle.checked
   };
 }
 function pushStreamToPeer(remotePeerId) {
   if (syncRole !== 'host' || !peer || !activeStream) return;
   if (mediaCalls[remotePeerId]) { try { mediaCalls[remotePeerId].close(); } catch (e) {} }
-  try {
-    mediaCalls[remotePeerId] = peer.call(remotePeerId, activeStream);
-  } catch (e) { console.warn('Stream push failed:', e); }
+  try { mediaCalls[remotePeerId] = peer.call(remotePeerId, activeStream); } catch (e) { console.warn('Stream push failed:', e); }
 }
-function pushStreamToAllRemotes() {
-  if (syncRole !== 'host') return;
-  syncConns.forEach(c => { if (c && c.open) pushStreamToPeer(c.peer); });
-}
+function pushStreamToAllRemotes() { if (syncRole === 'host') syncConns.forEach(c => { if (c && c.open) pushStreamToPeer(c.peer); }); }
 function disconnectSync(silent = false) {
-  Object.values(mediaCalls).forEach(call => { try { call.close(); } catch (e) {} });
-  mediaCalls = {};
-  syncConns.forEach(c => { try { c.close(); } catch (e) {} });
-  syncConns = [];
+  Object.values(mediaCalls).forEach(call => { try { call.close(); } catch (e) {} }); mediaCalls = {};
+  syncConns.forEach(c => { try { c.close(); } catch (e) {} }); syncConns = [];
   if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
-  const wasRemote = syncRole === 'remote';
-  syncRole = 'none';
-  disconnectSyncBtn.style.display = 'none';
-  syncConnectBtns.style.display = 'flex';
-  roomCodeInput.disabled = false;
-  remotePrintOnHostWrap.style.display = 'none';
-  camBox.style.display = 'flex';
-  setSyncBadge('Offline — Standalone Mode', '');
-  updatePrintStyle(currentMode);
-  if (wasRemote) {
-    video.srcObject = null;
-    startCamera(cameraSelect.value);
-  }
+  const wasRemote = syncRole === 'remote'; syncRole = 'none';
+  disconnectSyncBtn.style.display = 'none'; syncConnectBtns.style.display = 'flex';
+  roomCodeInput.disabled = false; remotePrintOnHostWrap.style.display = 'none'; camBox.style.display = 'flex';
+  setSyncBadge('Offline — Standalone Mode', ''); updatePrintStyle(currentMode);
+  if (wasRemote) { video.srcObject = null; startCamera(cameraSelect.value); }
   if (!silent) setStatus('Disconnected Live Sync.');
 }
 function startHost() {
   if (typeof Peer === 'undefined') { setStatus('PeerJS did not load. Check internet connection and refresh.'); return; }
   disconnectSync(true);
   const code = (roomCodeInput.value || 'ROCK20').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'ROCK20';
-  roomCodeInput.value = code;
-  syncRole = 'host';
-  roomCodeInput.disabled = true;
-  syncConnectBtns.style.display = 'none';
-  disconnectSyncBtn.style.display = 'inline-block';
+  roomCodeInput.value = code; syncRole = 'host'; roomCodeInput.disabled = true;
+  syncConnectBtns.style.display = 'none'; disconnectSyncBtn.style.display = 'inline-block';
   setSyncBadge(`Starting Host "${code}"...`, 'waiting');
-
   peer = new Peer('rockin20-' + code, PEER_CONFIG);
   peer.on('open', () => {
     setSyncBadge(`🟡 Hosting "${code}" — Waiting for iPad...`, 'waiting');
@@ -795,12 +946,11 @@ function startHost() {
   });
   peer.on('connection', (conn) => {
     conn.on('open', () => {
-      syncConns = syncConns.filter(c => c.open);
-      syncConns.push(conn);
+      syncConns = syncConns.filter(c => c.open); syncConns.push(conn);
       setSyncBadge(`🟢 Live Connected (${syncConns.length} Remote)`, 'live');
       setStatus('iPad joined! Both devices now live-control together.');
       conn.send(buildStatePacket());
-      if (activeStream && cameraSourceMode === 'live') pushStreamToPeer(conn.peer);
+      if (activeStream && cameraSourceMode !== 'canon') pushStreamToPeer(conn.peer);
       if (selectedPhotoId) {
         const cur = galleryItems.find(i => i.id === selectedPhotoId);
         if (cur) sendChunkedImage(conn, { kind: 'final', id: cur.id, mode: cur.mode, width: cur.width, height: cur.height }, cur.dataUrl);
@@ -814,117 +964,75 @@ function startHost() {
     });
   });
   peer.on('error', (err) => {
-    console.error('Host Peer error:', err);
-    if (err.type === 'unavailable-id') {
-      setStatus(`Room "${code}" is still active or clearing. Change Room Code (e.g., ${code}1) and click Host.`);
-      disconnectSync(true);
-    } else {
-      setStatus(`Sync error: ${err.type}. Check Wi-Fi/internet.`);
-    }
+    if (err.type === 'unavailable-id') { setStatus(`Room "${code}" is still active. Change Room Code (e.g., ${code}1) and click Host.`); disconnectSync(true); }
+    else setStatus(`Sync error: ${err.type}. Check Wi-Fi/internet.`);
   });
 }
 function joinRoom() {
   if (typeof Peer === 'undefined') { setStatus('PeerJS did not load. Check internet connection and refresh.'); return; }
   disconnectSync(true);
   const code = (roomCodeInput.value || 'ROCK20').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'ROCK20';
-  roomCodeInput.value = code;
-  syncRole = 'remote';
-  roomCodeInput.disabled = true;
-  syncConnectBtns.style.display = 'none';
-  disconnectSyncBtn.style.display = 'inline-block';
-  remotePrintOnHostWrap.style.display = 'flex';
-  camBox.style.display = 'none';
-  stopCamera();
-  setSyncBadge(`Connecting to "${code}"...`, 'waiting');
-  updatePrintStyle(currentMode);
-  refreshSlotVisuals();
-
+  roomCodeInput.value = code; syncRole = 'remote'; roomCodeInput.disabled = true;
+  syncConnectBtns.style.display = 'none'; disconnectSyncBtn.style.display = 'inline-block';
+  remotePrintOnHostWrap.style.display = 'flex'; camBox.style.display = 'none';
+  stopCamera(); setSyncBadge(`Connecting to "${code}"...`, 'waiting');
+  updatePrintStyle(currentMode); refreshSlotVisuals();
   peer = new Peer(PEER_CONFIG);
   peer.on('open', () => {
     const conn = peer.connect('rockin20-' + code, { reliable: true });
     conn.on('open', () => {
-      syncConns = [conn];
-      setSyncBadge(`🟢 Connected to Laptop (${code})`, 'live');
+      syncConns = [conn]; setSyncBadge(`🟢 Connected to Laptop (${code})`, 'live');
       setStatus(`Connected to Laptop "${code}"! Waiting for live feed...`);
     });
     conn.on('data', (msg) => handleSyncMessage(msg, conn));
-    conn.on('close', () => {
-      setStatus('Laptop disconnected.');
-      disconnectSync(true);
-    });
+    conn.on('close', () => { setStatus('Laptop disconnected.'); disconnectSync(true); });
   });
   peer.on('call', (call) => {
     call.answer();
     call.on('stream', (remoteStream) => {
-      video.srcObject = remoteStream;
-      video.style.display = 'block';
-      video.play().catch(() => {});
-      cameraSourceMode = 'live';
-      refreshSlotVisuals();
-      setStatus('Live camera feed synced from Laptop!');
+      video.srcObject = remoteStream; video.style.display = 'block'; video.play().catch(() => {});
+      cameraSourceMode = 'live'; refreshSlotVisuals(); setStatus('Live camera feed synced from Laptop!');
+      setTimeout(() => maybeUpdateCrop(true), 300);
     });
   });
   peer.on('error', (err) => {
-    console.error('Remote Peer error:', err);
-    if (err.type === 'peer-unavailable') {
-      setStatus(`Room "${code}" not found. Click Host on the Laptop first!`);
-      disconnectSync(true);
-    } else {
-      setStatus(`Sync error: ${err.type}. Check Wi-Fi/internet.`);
-    }
+    if (err.type === 'peer-unavailable') { setStatus(`Room "${code}" not found. Click Host on the Laptop first!`); disconnectSync(true); }
+    else setStatus(`Sync error: ${err.type}. Check Wi-Fi/internet.`);
   });
 }
 function handleSyncMessage(msg, fromConn) {
   if (!msg || !msg.type) return;
   if (msg.type === 'state') {
-    slots = msg.slots || slots;
-    saveSlots();
+    slots = msg.slots || slots; saveSlots();
+    if (msg.feedFit) { feedFit = { ...DEFAULT_FEED_FIT, ...msg.feedFit }; saveFeedFit(); syncFeedControlsUI(); }
     cameraSourceMode = msg.cameraSourceMode || 'live';
-    mirrorToggle.checked = !!msg.mirror;
-    video.classList.toggle('no-mirror', !mirrorToggle.checked);
-    guideToggle.checked = !!msg.guide;
-    slotGuide1.classList.toggle('visible', guideToggle.checked);
-    slotGuide2.classList.toggle('visible', guideToggle.checked);
-    stripWhiteToggle.checked = !!msg.stripWhite;
-    kraftPreviewToggle.checked = !!msg.kraftPreview;
+    mirrorToggle.checked = !!msg.mirror; guideToggle.checked = !!msg.guide;
+    slotGuide1.classList.toggle('visible', guideToggle.checked); slotGuide2.classList.toggle('visible', guideToggle.checked);
+    stripWhiteToggle.checked = !!msg.stripWhite; kraftPreviewToggle.checked = !!msg.kraftPreview;
     if (msg.mode && msg.mode !== currentMode) switchMode(msg.mode, true);
     else { applySlotStyles(); updateKraftPreviewClasses(); }
-    activeCaptureSlot = msg.activeCaptureSlot || 1;
-    refreshSlotVisuals();
-    return;
+    activeCaptureSlot = msg.activeCaptureSlot || 1; refreshSlotVisuals(); maybeUpdateCrop(true); return;
   }
   if (msg.type === 'mode') { switchMode(msg.mode, true); if (syncRole === 'host') broadcastSync(msg, fromConn); return; }
-  if (msg.type === 'slots') {
-    slots = msg.slots; saveSlots(); applySlotStyles();
-    if (syncRole === 'host') broadcastSync(msg, fromConn);
-    return;
+  if (msg.type === 'slots') { slots = msg.slots; saveSlots(); applySlotStyles(); if (syncRole === 'host') broadcastSync(msg, fromConn); return; }
+  if (msg.type === 'feedFit') {
+    feedFit = { ...DEFAULT_FEED_FIT, ...msg.feedFit }; saveFeedFit(); syncFeedControlsUI(); maybeUpdateCrop(true);
+    if (syncRole === 'host') broadcastSync(msg, fromConn); return;
   }
   if (msg.type === 'toggles') {
-    mirrorToggle.checked = msg.mirror; video.classList.toggle('no-mirror', !msg.mirror);
-    guideToggle.checked = msg.guide;
+    mirrorToggle.checked = msg.mirror; guideToggle.checked = msg.guide;
     slotGuide1.classList.toggle('visible', msg.guide); slotGuide2.classList.toggle('visible', msg.guide);
     const whiteChanged = stripWhiteToggle.checked !== msg.stripWhite;
-    stripWhiteToggle.checked = msg.stripWhite;
-    kraftPreviewToggle.checked = msg.kraftPreview;
+    stripWhiteToggle.checked = msg.stripWhite; kraftPreviewToggle.checked = msg.kraftPreview;
     if (whiteChanged && currentMode === 'a4' && rawTemplateImages.a4) applyTemplateDisplay('a4');
-    updateKraftPreviewClasses();
-    if (syncRole === 'host') broadcastSync(msg, fromConn);
-    return;
+    applyFeedTransform(); updateKraftPreviewClasses(); if (syncRole === 'host') broadcastSync(msg, fromConn); return;
   }
-  if (msg.type === 'cameraMode') {
-    cameraSourceMode = msg.cameraSourceMode;
-    refreshSlotVisuals();
-    return;
-  }
-  if (msg.type === 'countdown') {
-    runVisualCountdown(msg.mode, msg.slot, false);
-    return;
-  }
+  if (msg.type === 'cameraMode') { cameraSourceMode = msg.cameraSourceMode; refreshSlotVisuals(); return; }
+  if (msg.type === 'countdown') { runVisualCountdown(msg.mode, msg.slot, false); return; }
   if (msg.type === 'selectPhoto') {
     const found = galleryItems.find(i => i.id === msg.id);
     if (found) showCapturedView(found);
-    if (syncRole === 'host') broadcastSync(msg, fromConn);
-    return;
+    if (syncRole === 'host') broadcastSync(msg, fromConn); return;
   }
   if (msg.type === 'deletePhoto') { deletePhoto(msg.id, true); if (syncRole === 'host') broadcastSync(msg, fromConn); return; }
   if (msg.type === 'clearGallery') { galleryItems = []; showLiveView(); if (syncRole === 'host') broadcastSync(msg, fromConn); return; }
@@ -932,41 +1040,25 @@ function handleSyncMessage(msg, fromConn) {
     if (msg.action === 'capture' && syncRole === 'host') {
       if (selectedPhotoId) { showLiveView(); broadcastSync({ type: 'cmd', action: 'retake' }); }
       startHostCapture();
-    } else if (msg.action === 'retake') {
-      doRetake(true);
-      if (syncRole === 'host') broadcastSync(msg, fromConn);
-    } else if (msg.action === 'redoShot1') {
-      doRedoShot1(true);
-      if (syncRole === 'host') broadcastSync(msg, fromConn);
-    } else if (msg.action === 'print' && syncRole === 'host') {
+    } else if (msg.action === 'retake') { doRetake(true); if (syncRole === 'host') broadcastSync(msg, fromConn); }
+    else if (msg.action === 'redoShot1') { doRedoShot1(true); if (syncRole === 'host') broadcastSync(msg, fromConn); }
+    else if (msg.action === 'print' && syncRole === 'host') {
       const target = msg.photoId ? galleryItems.find(i => i.id === msg.photoId) : null;
       const src = target ? target.dataUrl : photoCapture.src;
-      if (src) {
-        if (target) updatePrintStyle(target.mode);
-        setStatus('🖨️ Print requested from iPad! Opening print dialog...');
-        triggerLocalPrint(src);
-      }
+      if (src) { if (target) updatePrintStyle(target.mode); setStatus('🖨️ Print requested from iPad!'); triggerLocalPrint(src); }
     }
     return;
   }
-  if (msg.type === 'chunk-start') {
-    chunkBuffers[msg.transferId] = { meta: msg.meta, total: msg.total, parts: new Array(msg.total) };
-  } else if (msg.type === 'chunk-data') {
-    const buf = chunkBuffers[msg.transferId];
-    if (buf) buf.parts[msg.index] = msg.data;
-  } else if (msg.type === 'chunk-end') {
-    const buf = chunkBuffers[msg.transferId];
-    delete chunkBuffers[msg.transferId];
-    if (!buf) return;
-    const dataUrl = buf.parts.join('');
-    handleReceivedImage(buf.meta, dataUrl);
+  if (msg.type === 'chunk-start') chunkBuffers[msg.transferId] = { meta: msg.meta, total: msg.total, parts: new Array(msg.total) };
+  else if (msg.type === 'chunk-data') { const buf = chunkBuffers[msg.transferId]; if (buf) buf.parts[msg.index] = msg.data; }
+  else if (msg.type === 'chunk-end') {
+    const buf = chunkBuffers[msg.transferId]; delete chunkBuffers[msg.transferId];
+    if (buf) handleReceivedImage(buf.meta, buf.parts.join(''));
   }
 }
 function handleReceivedImage(meta, dataUrl) {
   if (meta.kind === 'shot1') {
-    slotStill1.src = dataUrl;
-    activeCaptureSlot = 2;
-    refreshSlotVisuals();
+    slotStill1.src = dataUrl; activeCaptureSlot = 2; refreshSlotVisuals();
     setStatus('Shot 1 saved! Pose for Shot 2 (Right Frame).');
   } else if (meta.kind === 'final') {
     const existing = galleryItems.find(i => i.id === meta.id);
@@ -976,10 +1068,7 @@ function handleReceivedImage(meta, dataUrl) {
     setStatus(''); showCapturedView(item);
   } else if (meta.kind === 'raw-import' && syncRole === 'host') {
     const img = new Image();
-    img.onload = () => {
-      if (selectedPhotoId) showLiveView();
-      if (currentMode === '4r') finalize4R(img); else handleA4Shot(img);
-    };
+    img.onload = () => { if (selectedPhotoId) showLiveView(); if (currentMode === '4r') finalize4R(img, false, false); else handleA4Shot(img, false, false); };
     img.src = dataUrl;
   }
 }
@@ -988,17 +1077,19 @@ hostSyncBtn.addEventListener('click', startHost);
 joinSyncBtn.addEventListener('click', joinRoom);
 disconnectSyncBtn.addEventListener('click', () => disconnectSync(false));
 remotePrintOnHostToggle.addEventListener('change', () => updatePrintStyle(currentMode));
-window.addEventListener('beforeunload', () => { if (peer) { try { peer.destroy(); } catch (e) {} } });
+window.addEventListener('beforeunload', () => { stopNikonPolling(); if (peer) { try { peer.destroy(); } catch (e) {} } });
 
 /* === Camera Source Manager === */
 function stopCamera() {
+  stopNikonPolling(); nikonLive.style.display = 'none';
   if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
   video.srcObject = null;
+  detectedCrop = { x0: 0, y0: 0, x1: 1, y1: 1 };
+  video.removeAttribute('style'); nikonLive.style.cssText = 'display:none;';
 }
 function isLikelyExternal(label) {
   const l = (label || '').toLowerCase();
-  if (!l) return false;
-  return !/(front|back|rear|facetime|built-in|ultra wide|telephoto|truedepth)/.test(l);
+  return !!l && !/(front|back|rear|facetime|built-in|ultra wide|telephoto|truedepth)/.test(l);
 }
 async function populateCameraList(activeVal) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
@@ -1010,40 +1101,43 @@ async function populateCameraList(activeVal) {
     [
       ['facing:user', '📱 Default / Front Camera'],
       ['facing:environment', '📷 Rear Camera (iPad/Phone)'],
+      ['nikon:usb', '📷 Nikon D5300 (USB / digiCamControl)'],
       ['canon:connect', '📷 Canon Camera Connect (Photos)']
     ].forEach(([val, txt]) => {
-      const opt = document.createElement('option'); opt.value = val; opt.textContent = txt;
-      cameraSelect.appendChild(opt);
+      const opt = document.createElement('option'); opt.value = val; opt.textContent = txt; cameraSelect.appendChild(opt);
     });
     cams.forEach((cam, idx) => {
       if (!cam.deviceId) return;
       const label = cam.label || `Camera ${idx + 1}`;
-      const ext = isLikelyExternal(label);
-      const opt = document.createElement('option');
-      opt.value = cam.deviceId;
-      opt.textContent = ext ? `🔌 [USB / Canon] ${label}` : `🎥 ${label}`;
+      const opt = document.createElement('option'); opt.value = cam.deviceId;
+      opt.textContent = isLikelyExternal(label) ? `🔌 [USB / External] ${label}` : `🎥 ${label}`;
       cameraSelect.appendChild(opt);
     });
     if ([...cameraSelect.options].some(o => o.value === keepVal)) cameraSelect.value = keepVal;
   } catch (err) { console.warn('Could not list cameras:', err); }
 }
 function enableCanonConnectMode() {
-  stopCamera();
-  cameraSourceMode = 'canon';
-  cameraSelect.value = 'canon:connect';
-  refreshSlotVisuals();
+  stopCamera(); cameraSourceMode = 'canon'; cameraSelect.value = 'canon:connect'; refreshSlotVisuals();
   if (syncRole === 'host') broadcastSync({ type: 'cameraMode', cameraSourceMode: 'canon' });
-  setStatus('Canon Photos Mode ready. Shoot on EOS M50 II, then tap Pick Canon Photo.');
+  setStatus('Canon Photos Mode ready. Shoot on camera, then tap Pick Canon Photo.');
 }
 async function startCamera(selection) {
   if (syncRole === 'remote') return;
   if (selection === 'canon:connect') { enableCanonConnectMode(); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setStatus('Live camera requires HTTPS. Switch to Canon Photos Mode instead.'); return;
+  if (selection === 'nikon:usb') {
+    stopCamera(); cameraSourceMode = 'nikon'; cameraSelect.value = 'nikon:usb';
+    mirrorToggle.checked = false;
+    if (!nikonStreamCanvas) { nikonStreamCanvas = document.createElement('canvas'); nikonStreamCanvas.width = 960; nikonStreamCanvas.height = 640; }
+    if (nikonStreamCanvas.captureStream) activeStream = nikonStreamCanvas.captureStream(10);
+    refreshSlotVisuals(); updateNikonPolling();
+    if (syncRole === 'host') { broadcastSync({ type: 'cameraMode', cameraSourceMode: 'live' }); broadcastToggles(); pushStreamToAllRemotes(); }
+    setStatus('Nikon D5300 USB mode active (bridge: ' + NIKON_BRIDGE + ').');
+    return;
   }
-  stopCamera();
-  cameraSourceMode = 'live';
-  refreshSlotVisuals();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus('Live camera requires HTTPS or localhost. Switch to Nikon USB or Canon Photos Mode.'); return;
+  }
+  stopCamera(); cameraSourceMode = 'live'; refreshSlotVisuals();
   const buildConstraints = (hd) => {
     const base = hd ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : {};
     if (selection === 'facing:user') return { video: { ...base, facingMode: { ideal: 'user' } }, audio: false };
@@ -1061,58 +1155,54 @@ async function startCamera(selection) {
     const isFront = selection === 'facing:user' || settings.facingMode === 'user' || /front|facetime|truedepth/i.test(label);
     activeFacing = isFront ? 'user' : 'environment';
     mirrorToggle.checked = isFront;
-    video.classList.toggle('no-mirror', !isFront);
     setStatus(label ? `Live camera: ${label}` : '');
     await populateCameraList(settings.deviceId || selection);
-    if (syncRole === 'host') {
-      broadcastSync({ type: 'cameraMode', cameraSourceMode: 'live' });
-      broadcastToggles();
-      pushStreamToAllRemotes();
-    }
+    setTimeout(() => maybeUpdateCrop(true), 250);
+    if (syncRole === 'host') { broadcastSync({ type: 'cameraMode', cameraSourceMode: 'live' }); broadcastToggles(); pushStreamToAllRemotes(); }
   } catch (err) {
-    console.error('Camera start failed:', err);
-    setStatus(`Camera error (${err.name}). Check camera permission or use Canon Photos Mode.`);
+    console.error('Camera start failed:', err); setStatus(`Camera error (${err.name}). Check browser camera permission.`);
   }
 }
 
+video.addEventListener('loadedmetadata', () => { applyFeedTransform(); setTimeout(() => maybeUpdateCrop(true), 200); });
 cameraSelect.addEventListener('change', () => startCamera(cameraSelect.value));
 canonModeBtn.addEventListener('click', enableCanonConnectMode);
 flipCamBtn.addEventListener('click', () => {
   const next = (cameraSourceMode === 'live' && activeFacing === 'user') ? 'facing:environment' : 'facing:user';
-  cameraSelect.value = next;
-  startCamera(next);
+  cameraSelect.value = next; startCamera(next);
 });
 refreshCamsBtn.addEventListener('click', async () => {
-  setStatus('Scanning for Canon EOS Webcam Utility / USB cameras...');
-  await populateCameraList();
-  const extOpt = [...cameraSelect.options].find(o => o.textContent.includes('[USB / Canon]'));
+  setStatus('Scanning for USB / external cameras...'); await populateCameraList();
+  const extOpt = [...cameraSelect.options].find(o => o.textContent.includes('[USB / External]'));
   if (extOpt) { cameraSelect.value = extOpt.value; startCamera(extOpt.value); }
-  else { setStatus('Camera list refreshed. Select EOS Webcam Utility or your camera from the dropdown.'); }
+  else setStatus('Camera list refreshed.');
 });
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
   navigator.mediaDevices.addEventListener('devicechange', () => populateCameraList());
 }
 
 /* === Capture & Compositing === */
-function loadImageFile(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
-    img.src = url;
-  });
-}
-function drawSourceToCanvas(source, targetW, targetH, applyMirror) {
+function loadImageFile(file) { return loadImageBlob(file); }
+function drawSourceToCanvas(source, targetW, targetH, applyMirror, useFeedFit = false) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(targetW)); c.height = Math.max(1, Math.round(targetH));
   const ctx = c.getContext('2d');
   const vw = source.videoWidth || source.naturalWidth;
   const vh = source.videoHeight || source.naturalHeight;
-  const srcRatio = vw / vh, slotRatio = c.width / c.height;
-  let sx = 0, sy = 0, sw = vw, sh = vh;
-  if (srcRatio > slotRatio) { sw = vh * slotRatio; sx = (vw - sw) / 2; }
-  else { sh = vw / slotRatio; sy = (vh - sh) / 2; }
+  const crop = (useFeedFit && feedFit.autoCrop) ? detectedCrop : { x0: 0, y0: 0, x1: 1, y1: 1 };
+  const zoom = useFeedFit ? Math.max(1, feedFit.zoom || 1) : 1;
+  const panX = useFeedFit ? (feedFit.panX || 0) : 0;
+  const panY = useFeedFit ? (feedFit.panY || 0) : 0;
+  const cw = Math.max(1, (crop.x1 - crop.x0) * vw);
+  const ch = Math.max(1, (crop.y1 - crop.y0) * vh);
+  const srcRatio = cw / ch, slotRatio = c.width / c.height;
+  let baseW = cw, baseH = ch;
+  if (srcRatio > slotRatio) baseW = ch * slotRatio;
+  else baseH = cw / slotRatio;
+  const sw = baseW / zoom, sh = baseH / zoom;
+  const maxShiftX = Math.max(0, cw - sw), maxShiftY = Math.max(0, ch - sh);
+  const sx = crop.x0 * vw + (maxShiftX / 2) + (panX * maxShiftX / 2);
+  const sy = crop.y0 * vh + (maxShiftY / 2) + (panY * maxShiftY / 2);
   if (applyMirror) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
   ctx.drawImage(source, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return c;
@@ -1141,78 +1231,74 @@ function runVisualCountdown(mode, slot, doShutter) {
   let count = 3; countdownNum.textContent = count;
   const timer = setInterval(() => {
     count--;
-    if (count > 0) { countdownNum.textContent = count; }
+    if (count > 0) countdownNum.textContent = count;
     else {
-      clearInterval(timer);
-      countdownOverlay.classList.remove('active');
-      isCountingDown = false;
-      flash.classList.add('trigger'); setTimeout(() => flash.classList.remove('trigger'), 450);
+      clearInterval(timer); countdownOverlay.classList.remove('active'); isCountingDown = false; triggerFlash();
       if (doShutter) {
-        if (currentMode === '4r') finalize4R(null); else handleA4Shot(null);
-      } else {
-        captureBtn.disabled = false;
-      }
+        maybeUpdateCrop(true);
+        if (cameraSourceMode === 'nikon') captureFromNikon();
+        else if (currentMode === '4r') finalize4R(null, mirrorToggle.checked, true);
+        else handleA4Shot(null, mirrorToggle.checked, true);
+      } else captureBtn.disabled = false;
     }
   }, 1000);
 }
 function startHostCapture() {
-  if (isCountingDown) return;
+  if (isCountingDown || isCapturingNikon) return;
   if (cameraSourceMode === 'canon') { openPhotoImport(); return; }
-  if (!video.videoWidth || !video.videoHeight) { setStatus('Camera feed not ready yet.'); return; }
+  if (cameraSourceMode === 'nikon') {
+    if (syncRole === 'host') broadcastSync({ type: 'countdown', mode: currentMode, slot: activeCaptureSlot });
+    runVisualCountdown(currentMode, activeCaptureSlot, true); return;
+  }
+  if (!video.videoWidth || !video.videoHeight) { setStatus('Camera feed not ready yet. Pick a camera or Nikon D5300.'); return; }
   if (syncRole === 'host') broadcastSync({ type: 'countdown', mode: currentMode, slot: activeCaptureSlot });
   runVisualCountdown(currentMode, activeCaptureSlot, true);
 }
 captureBtn.addEventListener('click', () => {
-  if (isCountingDown) return;
+  if (isCountingDown || isCapturingNikon) return;
   if (syncRole === 'remote') {
     if (cameraSourceMode === 'canon') { openPhotoImport(); return; }
     if (!syncConns.length || !syncConns[0].open) { setStatus('Not connected to Laptop.'); return; }
-    broadcastSync({ type: 'cmd', action: 'capture' });
-    return;
+    broadcastSync({ type: 'cmd', action: 'capture' }); return;
   }
   startHostCapture();
 });
 
-function finalize4R(importedImg) {
+function finalize4R(importedImg, applyMirror = false, useFeedFit = false) {
   const rawImg = rawTemplateImages['4r'], cw = 1800;
   const ch = rawImg ? Math.round(cw * (rawImg.naturalHeight / rawImg.naturalWidth)) : 1200;
   compositeCanvas.width = cw; compositeCanvas.height = ch;
   const ctx = compositeCanvas.getContext('2d'); ctx.clearRect(0, 0, cw, ch);
   const s = slots['4r'].s1;
   const sx = (s.x / 100) * cw, sy = (s.y / 100) * ch, sw = (s.w / 100) * cw, sh = (s.h / 100) * ch;
-  const frameCanvas = importedImg
-    ? drawSourceToCanvas(importedImg, sw, sh, false)
-    : drawSourceToCanvas(video, sw, sh, mirrorToggle.checked);
+  const frameCanvas = drawSourceToCanvas(importedImg || video, sw, sh, applyMirror, useFeedFit);
   ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
   ctx.drawImage(frameCanvas, sx, sy, sw, sh); ctx.restore();
   if (rawImg) ctx.drawImage(rawImg, 0, 0, cw, ch);
   try {
     const newItem = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), dataUrl: compositeCanvas.toDataURL('image/png'), mode: '4r', ext: 'png', width: cw, height: ch };
-    galleryItems.unshift(newItem); setStatus(''); showCapturedView(newItem);
-    if (syncRole === 'host' && syncConns.length) {
-      const previewUrl = makeSyncPreviewDataUrl(compositeCanvas, false, 960);
-      broadcastChunkedImage({ kind: 'final', id: newItem.id, mode: '4r', width: cw, height: ch }, previewUrl);
-    }
+    galleryItems.unshift(newItem);
+    setStatus(autoSaveToggle.checked ? 'Photo captured & saved!' : 'Photo captured!');
+    showCapturedView(newItem);
+    if (autoSaveToggle.checked) saveItemToDisk(newItem);
+    if (syncRole === 'host' && syncConns.length) broadcastChunkedImage({ kind: 'final', id: newItem.id, mode: '4r', width: cw, height: ch }, makeSyncPreviewDataUrl(compositeCanvas, false, 960));
   } catch (err) {
-    console.error('Export failed:', err); setStatus('Cannot export canvas. Serve files from GitHub Pages.'); captureBtn.disabled = false;
+    console.error('Export failed:', err);
+    setStatus('Save blocked by browser security. Open via http://localhost or GitHub Pages (not file://).');
+    captureBtn.disabled = false;
   }
 }
-function handleA4Shot(importedImg) {
+function handleA4Shot(importedImg, applyMirror = false, useFeedFit = false) {
   const rawImg = rawTemplateImages['a4'], cw = 2480;
   const ch = rawImg ? Math.round(cw * (rawImg.naturalHeight / rawImg.naturalWidth)) : 3508;
   const s = slots.a4[activeCaptureSlot === 1 ? 's1' : 's2'];
-  const shotCanvas = importedImg
-    ? drawSourceToCanvas(importedImg, (s.w / 100) * cw, (s.h / 100) * ch, false)
-    : drawSourceToCanvas(video, (s.w / 100) * cw, (s.h / 100) * ch, mirrorToggle.checked);
+  const shotCanvas = drawSourceToCanvas(importedImg || video, (s.w / 100) * cw, (s.h / 100) * ch, applyMirror, useFeedFit);
   a4SlotCanvases[activeCaptureSlot] = shotCanvas;
   if (activeCaptureSlot === 1) {
-    const shot1Url = shotCanvas.toDataURL('image/jpeg', 0.9);
-    slotStill1.src = shot1Url;
+    slotStill1.src = shotCanvas.toDataURL('image/jpeg', 0.9);
     activeCaptureSlot = 2; refreshSlotVisuals(); captureBtn.disabled = false;
     setStatus('Shot 1 saved! Pose for Shot 2 (Right Frame).');
-    if (syncRole === 'host' && syncConns.length) {
-      broadcastChunkedImage({ kind: 'shot1' }, makeSyncPreviewDataUrl(shotCanvas, false, 640));
-    }
+    if (syncRole === 'host' && syncConns.length) broadcastChunkedImage({ kind: 'shot1' }, makeSyncPreviewDataUrl(shotCanvas, false, 640));
     return;
   }
   compositeCanvas.width = cw; compositeCanvas.height = ch;
@@ -1227,23 +1313,24 @@ function handleA4Shot(importedImg) {
     if (stripWhiteToggle.checked) {
       const stripped = buildStrippedA4Canvas(rawImg, customTemplateSrc.a4 || DEFAULT_TEMPLATES.a4);
       ctx.drawImage(stripped || rawImg, 0, 0, cw, ch);
-    } else { ctx.drawImage(rawImg, 0, 0, cw, ch); }
+    } else ctx.drawImage(rawImg, 0, 0, cw, ch);
   }
   try {
     const newItem = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), dataUrl: compositeCanvas.toDataURL('image/png'), mode: 'a4', ext: 'png', width: cw, height: ch };
     galleryItems.unshift(newItem); a4SlotCanvases = { 1: null, 2: null }; activeCaptureSlot = 1;
-    setStatus(''); showCapturedView(newItem);
-    if (syncRole === 'host' && syncConns.length) {
-      const previewUrl = makeSyncPreviewDataUrl(compositeCanvas, true, 820);
-      broadcastChunkedImage({ kind: 'final', id: newItem.id, mode: 'a4', width: cw, height: ch }, previewUrl);
-    }
+    setStatus(autoSaveToggle.checked ? 'A4 layout captured & saved!' : 'A4 layout captured!');
+    showCapturedView(newItem);
+    if (autoSaveToggle.checked) saveItemToDisk(newItem);
+    if (syncRole === 'host' && syncConns.length) broadcastChunkedImage({ kind: 'final', id: newItem.id, mode: 'a4', width: cw, height: ch }, makeSyncPreviewDataUrl(compositeCanvas, true, 820));
   } catch (err) {
-    console.error('Export failed:', err); setStatus('Cannot export canvas. Serve files from GitHub Pages.'); captureBtn.disabled = false;
+    console.error('Export failed:', err);
+    setStatus('Save blocked by browser security. Open via http://localhost or GitHub Pages (not file://).');
+    captureBtn.disabled = false;
   }
 }
 
 function openPhotoImport() {
-  if (isCountingDown) return;
+  if (isCountingDown || isCapturingNikon) return;
   if (selectedPhotoId) showLiveView();
   photoImportInput.multiple = (currentMode === 'a4' && activeCaptureSlot === 1);
   photoImportInput.click();
@@ -1252,22 +1339,21 @@ async function handleImportedFiles(fileList) {
   const files = [...fileList].filter(f => f.type && f.type.startsWith('image/'));
   if (!files.length) return;
   if (syncRole === 'remote' && syncConns.length) {
-    setStatus('Sending Canon photo to Laptop...');
+    setStatus('Sending photo to Laptop...');
     for (const file of files.slice(0, currentMode === 'a4' ? 2 : 1)) {
       const img = await loadImageFile(file);
-      const c = drawSourceToCanvas(img, Math.min(1800, img.naturalWidth), Math.min(1800, img.naturalWidth) * (img.naturalHeight / img.naturalWidth), false);
+      const c = drawSourceToCanvas(img, Math.min(1800, img.naturalWidth), Math.min(1800, img.naturalWidth) * (img.naturalHeight / img.naturalWidth), false, false);
       broadcastChunkedImage({ kind: 'raw-import' }, c.toDataURL('image/jpeg', 0.9));
     }
     return;
   }
-  if (selectedPhotoId) showLiveView();
-  setStatus('Framing photo...');
+  if (selectedPhotoId) showLiveView(); setStatus('Framing photo...');
   try {
-    if (currentMode === '4r') finalize4R(await loadImageFile(files[0]));
+    if (currentMode === '4r') finalize4R(await loadImageFile(files[0]), false, false);
     else if (files.length >= 2 && activeCaptureSlot === 1) {
-      const img1 = await loadImageFile(files[0]); const img2 = await loadImageFile(files[1]);
-      handleA4Shot(img1); handleA4Shot(img2);
-    } else handleA4Shot(await loadImageFile(files[0]));
+      const img1 = await loadImageFile(files[0]), img2 = await loadImageFile(files[1]);
+      handleA4Shot(img1, false, false); handleA4Shot(img2, false, false);
+    } else handleA4Shot(await loadImageFile(files[0]), false, false);
   } catch (err) { console.error(err); setStatus('Could not load the selected photo.'); }
 }
 
@@ -1288,7 +1374,7 @@ window.addEventListener('paste', (e) => {
 });
 
 function doRedoShot1(fromRemote = false) {
-  if (isCountingDown) return;
+  if (isCountingDown || isCapturingNikon) return;
   a4SlotCanvases[1] = null; slotStill1.removeAttribute('src'); activeCaptureSlot = 1;
   refreshSlotVisuals(); setStatus('Retaking Shot 1 (Left Frame).');
   if (!fromRemote) broadcastSync({ type: 'cmd', action: 'redoShot1' });
@@ -1300,17 +1386,12 @@ function doRetake(fromRemote = false) {
   if (!fromRemote) broadcastSync({ type: 'cmd', action: 'retake' });
 }
 async function triggerLocalPrint(src) {
-  printCanvas.src = src;
-  try { if (printCanvas.decode) await printCanvas.decode(); } catch (e) {}
-  window.print();
+  printCanvas.src = src; try { if (printCanvas.decode) await printCanvas.decode(); } catch (e) {} window.print();
 }
 function broadcastToggles() {
   broadcastSync({
-    type: 'toggles',
-    mirror: mirrorToggle.checked,
-    guide: guideToggle.checked,
-    stripWhite: stripWhiteToggle.checked,
-    kraftPreview: kraftPreviewToggle.checked
+    type: 'toggles', mirror: mirrorToggle.checked, guide: guideToggle.checked,
+    stripWhite: stripWhiteToggle.checked, kraftPreview: kraftPreviewToggle.checked
   });
 }
 
@@ -1320,51 +1401,72 @@ printBtn.addEventListener('click', () => {
   if (!photoCapture.src || photoCapture.style.display === 'none') return;
   if (syncRole === 'remote' && remotePrintOnHostToggle.checked && syncConns.length) {
     broadcastSync({ type: 'cmd', action: 'print', photoId: selectedPhotoId });
-    setStatus('🖨️ Print command sent to Laptop!');
-    return;
+    setStatus('🖨️ Print command sent to Laptop!'); return;
   }
   triggerLocalPrint(photoCapture.src);
 });
 downloadBtn.addEventListener('click', () => {
   if (!photoCapture.src || photoCapture.style.display === 'none') return;
-  const item = galleryItems.find(g => g.id === selectedPhotoId);
-  const a = document.createElement('a'); a.href = photoCapture.src;
-  a.download = `Rockin20-${item ? item.mode.toUpperCase() : currentMode.toUpperCase()}-${Date.now()}.png`; a.click();
+  const item = galleryItems.find(g => g.id === selectedPhotoId) || { dataUrl: photoCapture.src, mode: currentMode };
+  saveItemToDisk(item);
 });
 btn4R.addEventListener('click', () => switchMode('4r', false));
 btnA4.addEventListener('click', () => switchMode('a4', false));
 stripWhiteToggle.addEventListener('change', () => { if (currentMode === 'a4' && rawTemplateImages.a4) applyTemplateDisplay('a4'); broadcastToggles(); });
 kraftPreviewToggle.addEventListener('change', () => { updateKraftPreviewClasses(); broadcastToggles(); });
-mirrorToggle.addEventListener('change', () => { video.classList.toggle('no-mirror', !mirrorToggle.checked); broadcastToggles(); });
+mirrorToggle.addEventListener('change', () => { applyFeedTransform(); broadcastToggles(); });
 guideToggle.addEventListener('change', () => { slotGuide1.classList.toggle('visible', guideToggle.checked); slotGuide2.classList.toggle('visible', guideToggle.checked); broadcastToggles(); });
 editSlot1Btn.addEventListener('click', () => { editingSlot = 's1'; editSlot1Btn.classList.add('active'); editSlot2Btn.classList.remove('active'); applySlotStyles(); });
 editSlot2Btn.addEventListener('click', () => { editingSlot = 's2'; editSlot2Btn.classList.add('active'); editSlot1Btn.classList.remove('active'); applySlotStyles(); });
+
 ['x', 'y', 'w', 'h'].forEach(k => {
   slotInputs[k].addEventListener('input', () => {
     const key = (currentMode === 'a4' && editingSlot === 's2') ? 's2' : 's1';
     slots[currentMode][key][k] = parseFloat(slotInputs[k].value);
-    applySlotStyles(); saveSlots();
-    broadcastSync({ type: 'slots', slots });
+    applySlotStyles(); saveSlots(); broadcastSync({ type: 'slots', slots });
   });
 });
 slotInputs.notch.addEventListener('input', () => {
   slots.a4.notch = parseFloat(slotInputs.notch.value);
-  applySlotStyles(); saveSlots();
-  broadcastSync({ type: 'slots', slots });
+  applySlotStyles(); saveSlots(); broadcastSync({ type: 'slots', slots });
+});
+
+function onFeedFitChange() {
+  feedFit.autoCrop = autoCropToggle.checked;
+  feedFit.zoom = parseFloat(feedZoom.value);
+  feedFit.panX = parseFloat(feedPanX.value);
+  feedFit.panY = parseFloat(feedPanY.value);
+  syncFeedControlsUI(); saveFeedFit(); maybeUpdateCrop(true);
+  broadcastSync({ type: 'feedFit', feedFit });
+}
+[autoCropToggle, feedZoom, feedPanX, feedPanY].forEach(el => el.addEventListener('input', onFeedFitChange));
+rescanCropBtn.addEventListener('click', () => {
+  detectedCrop = { x0: 0, y0: 0, x1: 1, y1: 1 };
+  maybeUpdateCrop(true);
+  setStatus(`Bars cropped: L ${Math.round(detectedCrop.x0 * 100)}% / R ${Math.round((1 - detectedCrop.x1) * 100)}% / T ${Math.round(detectedCrop.y0 * 100)}% / B ${Math.round((1 - detectedCrop.y1) * 100)}%`);
 });
 resetSlotBtn.addEventListener('click', () => {
-  slots[currentMode] = cloneDefaults(currentMode);
-  applySlotStyles(); saveSlots();
-  broadcastSync({ type: 'slots', slots });
+  slots[currentMode] = cloneDefaults(currentMode); saveSlots();
+  feedFit = { ...DEFAULT_FEED_FIT }; saveFeedFit(); syncFeedControlsUI();
+  detectedCrop = { x0: 0, y0: 0, x1: 1, y1: 1 };
+  applySlotStyles(); maybeUpdateCrop(true);
+  broadcastSync({ type: 'slots', slots }); broadcastSync({ type: 'feedFit', feedFit });
 });
+
 templateUpload.addEventListener('change', (e) => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = () => { customTemplateSrc[currentMode] = reader.result; loadTemplate(currentMode); setStatus(`Loaded custom ${currentMode.toUpperCase()} frame: ${file.name}`); };
   reader.readAsDataURL(file);
 });
-window.addEventListener('resize', applyNotchCss);
 
+window.addEventListener('resize', () => { applyNotchCss(); applyFeedTransform(); });
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => { applyNotchCss(); applyFeedTransform(); });
+  ro.observe(photoSlot1); ro.observe(photoSlot2);
+}
+
+syncFeedControlsUI();
 applySlotStyles(); updatePrintStyle(currentMode);
 loadTemplate('4r'); loadTemplate('a4');
 startCamera('facing:user');
