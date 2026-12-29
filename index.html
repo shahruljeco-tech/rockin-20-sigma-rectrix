@@ -256,7 +256,6 @@
     <div class="preview-box" id="previewBox">
       <div class="photo-slot" id="photoSlot1">
         <video id="videoFeed" autoplay playsinline muted></video>
-        <img id="nikonLive" alt="Nikon Live View" style="display:none;width:100%;height:100%;object-fit:cover;">
         <img class="slot-still" id="slotStill1" alt="Shot 1">
         <div class="slot-badge" id="slotBadge1">READY</div>
         <div class="slot-active-ring" id="slotRing1"></div>
@@ -323,7 +322,6 @@
         <select id="cameraSelect" class="cam-select">
           <option value="facing:user">🎥 Default / Front Camera</option>
           <option value="facing:environment">📷 Rear Camera</option>
-          <option value="nikon:usb">Nikon D5300 (USB / digiCamControl)</option>
           <option value="canon:connect">📷 Canon Camera Connect (Photos)</option>
         </select>
         <button type="button" class="small-btn" id="refreshCamsBtn" title="Scan USB / EOS Webcam Utility">↻</button>
@@ -382,7 +380,6 @@ const PEER_CONFIG = {
 };
 const $ = (id) => document.getElementById(id);
 
-const nikonLive = $('nikonLive');
 const video = $('videoFeed'), previewBox = $('previewBox');
 const photoSlot1 = $('photoSlot1'), photoSlot2 = $('photoSlot2');
 const slotStill1 = $('slotStill1'), slotStill2 = $('slotStill2');
@@ -410,7 +407,6 @@ const slotVals = { x: $('slotXVal'), y: $('slotYVal'), w: $('slotWVal'), h: $('s
 
 let currentMode = '4r', editingSlot = 's1', activeCaptureSlot = 1, isCountingDown = false;
 let slots = loadSlots(), galleryItems = [], selectedPhotoId = null;
-const NIKON_BRIDGE = 'http://127.0.0.1:8000';
 let activeStream = null, activeFacing = 'user', cameraSourceMode = 'live';
 const customTemplateSrc = { '4r': null, 'a4': null };
 const rawTemplateImages = { '4r': null, 'a4': null };
@@ -495,62 +491,16 @@ function applySlotStyles() {
   slotVals.notch.textContent = Number(slots.a4.notch).toFixed(1) + '%';
   applyNotchCss();
 }
-let nikonTimer = null, nikonPending = null, nikonPaused = false, nikonGeneration = 0, nikonUrl = null;
-function stopNikonPolling() {
-  nikonGeneration++;
-  clearTimeout(nikonTimer); nikonTimer = null;
-  if (nikonPending) nikonPending.abort();
-}
-function updateNikonPolling() {
-  const enabled = cameraSourceMode === 'nikon' && syncRole !== 'remote' && !selectedPhotoId && !nikonPaused;
-  nikonLive.style.display = enabled ? 'block' : 'none';
-  if (!enabled) { stopNikonPolling(); return; }
-  if (nikonTimer !== null || nikonPending) return;
-  const generation = nikonGeneration;
-  async function frame() {
-    nikonTimer = null;
-    if (generation !== nikonGeneration) return;
-    const controller = new AbortController(); nikonPending = controller;
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    const started = performance.now();
-    try {
-      const r = await fetch(NIKON_BRIDGE + '/liveview.jpg?t=' + Date.now(), {cache:'no-store', signal:controller.signal});
-      if (!r.ok) throw new Error('Live View HTTP ' + r.status);
-      const blob = await r.blob();
-      if (generation !== nikonGeneration) return;
-      const url = URL.createObjectURL(blob);
-      const img = new Image(); img.src = url;
-      try { await img.decode(); } catch(e) { URL.revokeObjectURL(url); throw e; }
-      if (generation !== nikonGeneration) { URL.revokeObjectURL(url); return; }
-      nikonLive.src = url;
-      if (nikonUrl) URL.revokeObjectURL(nikonUrl);
-      nikonUrl = url;
-      nikonLive.style.transform = mirrorToggle.checked ? 'scaleX(-1)' : 'none';
-      if (statusBanner.textContent.startsWith('Nikon Live View:')) setStatus('Nikon Live View ready.');
-    } catch(e) {
-      if (generation === nikonGeneration) setStatus('Nikon Live View: check digiCamControl and bridge.');
-    } finally {
-      clearTimeout(timeout);
-      if (nikonPending === controller) nikonPending = null;
-      if (generation === nikonGeneration) nikonTimer = setTimeout(frame, Math.max(0, 200 - (performance.now()-started)));
-      else updateNikonPolling();
-    }
-  }
-  nikonTimer = setTimeout(frame, 0);
-}
 function moveVideoToSlot(slotNum) {
   const target = slotNum === 2 ? photoSlot2 : photoSlot1;
   if (video.parentElement !== target) {
     target.prepend(video);
     if (video.srcObject) video.play().catch(() => {});
   }
-  if (nikonLive.parentElement !== target) target.prepend(nikonLive);
-  updateNikonPolling();
   video.style.display = (cameraSourceMode === 'live' || (syncRole === 'remote' && video.srcObject)) ? 'block' : 'none';
 }
 function refreshSlotVisuals() {
   const isCanon = cameraSourceMode === 'canon';
-  const isNikon = cameraSourceMode === 'nikon';
   photoImportInput.multiple = (currentMode === 'a4' && activeCaptureSlot === 1);
   importPhotoBtn.style.display = (!selectedPhotoId && !isCanon) ? 'inline-flex' : 'none';
 
@@ -566,8 +516,6 @@ function refreshSlotVisuals() {
       slotBadge1.textContent = 'CANON READY — TAP PICK PHOTO';
       slotBadge1.classList.add('visible');
       captureBtn.textContent = '📷 Pick Canon Photo';
-    } else if (isNikon) {
-      slotBadge1.textContent = 'NIKON DSLR READY'; slotBadge1.classList.toggle('visible', syncRole === 'remote' && !video.srcObject); captureBtn.textContent = '📸 Take Photo';
     } else if (syncRole === 'remote' && !video.srcObject) {
       slotBadge1.textContent = 'WAITING FOR LAPTOP CAMERA...';
       slotBadge1.classList.add('visible');
@@ -592,7 +540,7 @@ function refreshSlotVisuals() {
       slotBadge1.classList.add('visible');
       captureBtn.textContent = '📷 Pick 1–2 Canon Photos';
     } else {
-      slotBadge1.textContent = 'NIKON SHOT 1'; slotBadge1.classList.toggle('visible', isNikon && syncRole === 'remote' && !video.srcObject);
+      slotBadge1.classList.remove('visible');
       captureBtn.textContent = '📸 Take Shot 1 / 2';
       importPhotoBtn.textContent = '📶 Import 1–2 Photos';
     }
@@ -613,7 +561,7 @@ function refreshSlotVisuals() {
       slotBadge2.classList.add('visible');
       captureBtn.textContent = '📷 Pick Shot 2 (Canon)';
     } else {
-      slotBadge2.textContent = 'NIKON SHOT 2'; slotBadge2.classList.toggle('visible', isNikon && syncRole === 'remote' && !video.srcObject);
+      slotBadge2.classList.remove('visible');
       captureBtn.textContent = '📸 Take Shot 2 / 2';
       importPhotoBtn.textContent = '📶 Import Shot 2 / 2';
     }
@@ -704,7 +652,6 @@ function showLiveView() {
 }
 function showCapturedView(item) {
   selectedPhotoId = item.id;
-  updateNikonPolling();
   previewBox.style.aspectRatio = `${item.width} / ${item.height}`;
   updatePrintStyle(item.mode);
   photoCapture.src = item.dataUrl; photoCapture.style.display = 'block';
@@ -912,7 +859,7 @@ function joinRoom() {
       video.srcObject = remoteStream;
       video.style.display = 'block';
       video.play().catch(() => {});
-      if (cameraSourceMode !== 'nikon') cameraSourceMode = 'live';
+      cameraSourceMode = 'live';
       refreshSlotVisuals();
       setStatus('Live camera feed synced from Laptop!');
     });
@@ -1045,7 +992,6 @@ window.addEventListener('beforeunload', () => { if (peer) { try { peer.destroy()
 
 /* === Camera Source Manager === */
 function stopCamera() {
-  stopNikonPolling();
   if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
   video.srcObject = null;
 }
@@ -1064,7 +1010,6 @@ async function populateCameraList(activeVal) {
     [
       ['facing:user', '📱 Default / Front Camera'],
       ['facing:environment', '📷 Rear Camera (iPad/Phone)'],
-      ['nikon:usb', 'Nikon D5300 (USB / digiCamControl)'],
       ['canon:connect', '📷 Canon Camera Connect (Photos)']
     ].forEach(([val, txt]) => {
       const opt = document.createElement('option'); opt.value = val; opt.textContent = txt;
@@ -1083,7 +1028,6 @@ async function populateCameraList(activeVal) {
   } catch (err) { console.warn('Could not list cameras:', err); }
 }
 function enableCanonConnectMode() {
-  if (isCountingDown) return;
   stopCamera();
   cameraSourceMode = 'canon';
   cameraSelect.value = 'canon:connect';
@@ -1093,16 +1037,6 @@ function enableCanonConnectMode() {
 }
 async function startCamera(selection) {
   if (syncRole === 'remote') return;
-  if (isCountingDown) return;
-  if (selection === 'nikon:usb') {
-    stopCamera(); cameraSourceMode = 'nikon'; cameraSelect.value = selection;
-    mirrorToggle.checked = false; video.classList.add('no-mirror');
-    refreshSlotVisuals();
-    if (syncRole === 'host') broadcastSync({type:'cameraMode', cameraSourceMode:'nikon'});
-    try { await nikonPreview(); setStatus('Nikon ready. Press Take Photo.'); }
-    catch(e) { setStatus('Nikon bridge unavailable: ' + e.message); }
-    return;
-  }
   if (selection === 'canon:connect') { enableCanonConnectMode(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     setStatus('Live camera requires HTTPS. Switch to Canon Photos Mode instead.'); return;
@@ -1199,34 +1133,6 @@ function clipConcaveRect(ctx, x, y, w, h, r) {
   }
   ctx.closePath(); ctx.clip();
 }
-async function nikonPreview() {
-  const r = await fetch(NIKON_BRIDGE + '/preview.jpg?t=' + Date.now(), {cache:'no-store', signal:AbortSignal.timeout(5000)});
-  if (!r.ok) throw new Error('Preview HTTP ' + r.status);
-  return await r.blob();
-}
-async function captureNikon() {
-  nikonPaused = true;
-  updateNikonPolling();
-  try {
-    setStatus('Nikon: capturing and waiting for new photo...');
-    const previous = new Uint8Array(await (await nikonPreview()).arrayBuffer());
-    const r = await fetch(NIKON_BRIDGE + '/capture', {cache:'no-store', signal:AbortSignal.timeout(20000)});
-    if (!r.ok) throw new Error('Capture HTTP ' + r.status);
-    for (let i=0; i<30; i++) {
-      await new Promise(resolve => setTimeout(resolve, 700));
-      try {
-        const blob = await nikonPreview();
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        if (bytes.length === previous.length && bytes.every((v,j)=>v===previous[j])) continue;
-        const img = await loadImageFile(blob);
-        if (currentMode === '4r') finalize4R(img); else handleA4Shot(img);
-        return;
-      } catch(e) { if(i===29) throw e; }
-    }
-    throw new Error('No changed preview received. Import the saved Nikon photo manually.');
-  } catch(e) { setStatus('Nikon: ' + e.message); }
-  finally { isCountingDown=false; captureBtn.disabled=false; nikonPaused=false; updateNikonPolling(); }
-}
 function runVisualCountdown(mode, slot, doShutter) {
   if (isCountingDown) return;
   isCountingDown = true; captureBtn.disabled = true;
@@ -1242,7 +1148,6 @@ function runVisualCountdown(mode, slot, doShutter) {
       isCountingDown = false;
       flash.classList.add('trigger'); setTimeout(() => flash.classList.remove('trigger'), 450);
       if (doShutter) {
-        if (cameraSourceMode === 'nikon') { isCountingDown=true; captureNikon(); return; }
         if (currentMode === '4r') finalize4R(null); else handleA4Shot(null);
       } else {
         captureBtn.disabled = false;
@@ -1253,7 +1158,7 @@ function runVisualCountdown(mode, slot, doShutter) {
 function startHostCapture() {
   if (isCountingDown) return;
   if (cameraSourceMode === 'canon') { openPhotoImport(); return; }
-  if (cameraSourceMode !== 'nikon' && (!video.videoWidth || !video.videoHeight)) { setStatus('Camera feed not ready yet.'); return; }
+  if (!video.videoWidth || !video.videoHeight) { setStatus('Camera feed not ready yet.'); return; }
   if (syncRole === 'host') broadcastSync({ type: 'countdown', mode: currentMode, slot: activeCaptureSlot });
   runVisualCountdown(currentMode, activeCaptureSlot, true);
 }
@@ -1344,7 +1249,6 @@ function openPhotoImport() {
   photoImportInput.click();
 }
 async function handleImportedFiles(fileList) {
-  if (isCountingDown) return;
   const files = [...fileList].filter(f => f.type && f.type.startsWith('image/'));
   if (!files.length) return;
   if (syncRole === 'remote' && syncConns.length) {
@@ -1390,7 +1294,6 @@ function doRedoShot1(fromRemote = false) {
   if (!fromRemote) broadcastSync({ type: 'cmd', action: 'redoShot1' });
 }
 function doRetake(fromRemote = false) {
-  if (isCountingDown) return;
   a4SlotCanvases = { 1: null, 2: null }; activeCaptureSlot = 1;
   slotStill1.removeAttribute('src'); slotStill2.removeAttribute('src');
   setStatus(''); showLiveView();
@@ -1432,7 +1335,7 @@ btn4R.addEventListener('click', () => switchMode('4r', false));
 btnA4.addEventListener('click', () => switchMode('a4', false));
 stripWhiteToggle.addEventListener('change', () => { if (currentMode === 'a4' && rawTemplateImages.a4) applyTemplateDisplay('a4'); broadcastToggles(); });
 kraftPreviewToggle.addEventListener('change', () => { updateKraftPreviewClasses(); broadcastToggles(); });
-mirrorToggle.addEventListener('change', () => { nikonLive.style.transform = mirrorToggle.checked ? 'scaleX(-1)' : 'none'; video.classList.toggle('no-mirror', !mirrorToggle.checked); broadcastToggles(); });
+mirrorToggle.addEventListener('change', () => { video.classList.toggle('no-mirror', !mirrorToggle.checked); broadcastToggles(); });
 guideToggle.addEventListener('change', () => { slotGuide1.classList.toggle('visible', guideToggle.checked); slotGuide2.classList.toggle('visible', guideToggle.checked); broadcastToggles(); });
 editSlot1Btn.addEventListener('click', () => { editingSlot = 's1'; editSlot1Btn.classList.add('active'); editSlot2Btn.classList.remove('active'); applySlotStyles(); });
 editSlot2Btn.addEventListener('click', () => { editingSlot = 's2'; editSlot2Btn.classList.add('active'); editSlot1Btn.classList.remove('active'); applySlotStyles(); });
